@@ -2,12 +2,14 @@
 
 **제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진**
 
-[[https://img.shields.io/npm/v/@ericseokgon/kordb?color=3186ff]](https://www.npmjs.com/package/@ericseokgon/kordb)
-[[https://img.shields.io/npm/dm/@ericseokgon/kordb?color=22c55e]](https://www.npmjs.com/package/@ericseokgon/kordb)
-[[https://img.shields.io/github/v/release/EricSeokgon/kordb?label=release]](https://github.com/EricSeokgon/kordb/releases)
-[[https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml/badge.svg]](https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml)
-[[https://img.shields.io/github/stars/EricSeokgon/kordb?style=flat]](https://github.com/EricSeokgon/kordb/stargazers)
-[[https://img.shields.io/github/license/EricSeokgon/kordb?color=4caf50]](./LICENSE)
+<p>
+  <a href="https://www.npmjs.com/package/@ericseokgon/kordb"><img src="https://img.shields.io/npm/v/@ericseokgon/kordb?label=npm&color=3186ff" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/@ericseokgon/kordb"><img src="https://img.shields.io/npm/dm/@ericseokgon/kordb?label=downloads&color=22c55e" alt="downloads"></a>
+  <a href="https://github.com/EricSeokgon/kordb/releases"><img src="https://img.shields.io/github/v/release/EricSeokgon/kordb?label=release&color=0ea5e9" alt="release"></a>
+  <a href="https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml"><img src="https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/EricSeokgon/kordb/stargazers"><img src="https://img.shields.io/github/stars/EricSeokgon/kordb?style=flat&color=3186ff" alt="stars"></a>
+  <a href="https://github.com/EricSeokgon/kordb/blob/main/LICENSE"><img src="https://img.shields.io/github/license/EricSeokgon/kordb?label=license&color=4caf50" alt="license"></a>
+</p>
 
 [English](./README-EN.md) · [Docker 크로스 DB 예제](./examples/federated-docker/README.md) · [보안 정책](./SECURITY.md) · [기여 가이드](./CONTRIBUTING.md)
 

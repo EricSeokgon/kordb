@@ -4,12 +4,14 @@
 
 `kordb` lets AI coding agents (Claude Code, Cursor, Claude Desktop, Codex) safely read and propose writes across heterogeneous databases—without exposing plaintext credentials, leaking PII, or risking destructive queries. Powered by an in-process **DuckDB data virtualization layer**, `kordb` unifies PostgreSQL, MySQL, SQLite, and local Parquet/CSV files into a single semantic catalog guarded by an **SQL AST firewall**, **deterministic HMAC pseudonymization**, and **human-in-the-loop write approvals**.
 
-[[https://img.shields.io/npm/v/@ericseokgon/kordb?color=3186ff]](https://www.npmjs.com/package/@ericseokgon/kordb)
-[[https://img.shields.io/npm/dm/@ericseokgon/kordb?color=22c55e]](https://www.npmjs.com/package/@ericseokgon/kordb)
-[[https://img.shields.io/github/v/release/EricSeokgon/kordb?label=release]](https://github.com/EricSeokgon/kordb/releases)
-[[https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml/badge.svg]](https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml)
-[[https://img.shields.io/github/stars/EricSeokgon/kordb?style=flat]](https://github.com/EricSeokgon/kordb/stargazers)
-[[https://img.shields.io/github/license/EricSeokgon/kordb?color=4caf50]](./LICENSE)
+<p>
+  <a href="https://www.npmjs.com/package/@ericseokgon/kordb"><img src="https://img.shields.io/npm/v/@ericseokgon/kordb?label=npm&color=3186ff" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/@ericseokgon/kordb"><img src="https://img.shields.io/npm/dm/@ericseokgon/kordb?label=downloads&color=22c55e" alt="downloads"></a>
+  <a href="https://github.com/EricSeokgon/kordb/releases"><img src="https://img.shields.io/github/v/release/EricSeokgon/kordb?label=release&color=0ea5e9" alt="release"></a>
+  <a href="https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml"><img src="https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/EricSeokgon/kordb/stargazers"><img src="https://img.shields.io/github/stars/EricSeokgon/kordb?style=flat&color=3186ff" alt="stars"></a>
+  <a href="https://github.com/EricSeokgon/kordb/blob/main/LICENSE"><img src="https://img.shields.io/github/license/EricSeokgon/kordb?label=license&color=4caf50" alt="license"></a>
+</p>
 
 [한국어 README](./README.md)
 
