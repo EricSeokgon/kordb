@@ -1,8 +1,21 @@
 # Changelog
 
+## v1.3.0 (2026-12-10)
+- **보안 정책 회귀 진단 (`kordb policy-check`)**: 다중 문장·DDL·CTE DML 우회·`WHERE` PII 사이드채널·`CROSS JOIN`·파일 I/O 차단 여부를 자동 검증하는 CI/CD 게이트 CLI 추가
+- **오프라인 존중 보안 알림기 (`SecurityAlerter`)**: `KORDB_OFFLINE=1`에서는 외부 전송을 원천 차단하고, 온라인 모드에서만 PII 마스킹 후 Slack/Teams/SIEM 웹훅으로 고위험 이벤트 전송
+- **문서 최신화**: `README.md`·`README-EN.md`·`CHANGELOG.md`를 v1.3.0(38개 자동화 테스트) 기준으로 동기화
+
+## v1.2.0 (2026-12-09)
+- **ISMS-P 컴플라이언스 리포트 (`kordb compliance`)**: 감사 로그 해시 체인 검증·차단 이력·PII 마스킹·쓰기 승인 통계를 Markdown 리포트로 자동 생성
+- **배포 자동화 확장**: Tauri v2 크로스 플랫폼 데스크톱 빌드 워크플로우(`desktop-release.yml`) 및 공식 MCP Registry 퍼블리시 워크플로우(`mcp-registry.yml`) 추가
+
+## v1.1.0 (2026-12-09)
+- **환경·보안 일괄 진단 (`kordb doctor`)**: Node 런타임·제로트러스트 설정·감사 로그 해시 체인·드라이버·SSH·Ollama 상태 점검 CLI 추가
+- **안전한 데이터 내보내기 (`kordb export`)**: PII 마스킹 및 CSV 수식 인젝션(`=`, `+`, `-`, `@`) 방어가 적용된 CSV/JSON 내보내기 추가
+- **OIDC 호환 배포 파이프라인**: Node 22 기반 `publish.yml` 및 npm Trusted Publishing(OIDC) 호환성 반영
+
 ## v1.0.0 (2026-12-09)
 - **에어갭 로컬 Ollama NL2SQL**: `127.0.0.1` 루프백 전용 Ollama NL2SQL 엔진(`kordb ask`, `POST /api/nl2sql`)과 AST·RBAC·비용 가드레일 3중 사전 검증 추가
-- **완성형 문서 및 통합 릴리스**: 한국어/영문 README(`README.md`, `README-EN.md`) 및 `CHANGELOG.md` 정비, 전체 32개 자동화 테스트 통과
 
 ## v0.6.0 (2026-12-09)
 - **Tauri v2 네이티브 데스크톱 앱(`apps/desktop`)**: `127.0.0.1` 전용 제로트러스트 CSP, 최소 권한 Capability(`core:default`), 로컬 `kordb ui` 사이드카 자동 부팅 및 종료 정리 구현

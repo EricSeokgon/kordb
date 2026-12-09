@@ -15,13 +15,16 @@
 
 `kordb` lets AI agents (Claude Code, Cursor, Claude Desktop, and local Ollama) safely query heterogeneous enterprise databases and propose writes with **real-time human-in-the-loop approval**. It federates PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero, and local Parquet/CSV files into unified DuckDB virtual views while applying **local PII masking, deterministic HMAC pseudonymization, hardened SQL AST defense, and tamper-evident SHA-256 audit logging**.
 
+> **Status:** v1.3.0 Release (MIT License · Zero-Dependency Core · 38 Automated Security & Integration Tests Passing)
+
 ## Key Capabilities
 
 - **Zero-Trust Secret Vault**: Local `AES-256-GCM` credential vault (`vault://`) — plaintext passwords and SSH keys in YAML are rejected at load time.
 - **Hardened SQL AST Firewall & Cost Guard**: Blocks stacked queries, DDL/DML in read-only mode, DML hidden inside CTEs, `WHERE`-clause side-channel access to denied columns, `CROSS JOIN`s, excessive nesting, and heavy `EXPLAIN` scans.
-- **Korean & Enterprise PII Protection**: Real-time masking for RRN, mobile numbers, cards, Korean business/corporate IDs, passports, driver's licenses, and bank accounts, plus session-consistent HMAC pseudonymization (`PERSON_<6hex>`) that preserves `JOIN`/`GROUP BY` utility without exposing raw values to external LLMs.
+- **Korean & Enterprise PII Protection (10 Types)**: Real-time masking for RRN, mobile numbers, cards, Korean business/corporate IDs, passports, driver's licenses, and bank accounts, plus session-consistent HMAC pseudonymization (`PERSON_<6hex>`) that preserves `JOIN`/`GROUP BY` utility without exposing raw values to external LLMs.
 - **Multi-DB Virtualization & SSH Tunneling**: In-process DuckDB federation across PostgreSQL, MySQL, SQLite, Parquet/CSV, Oracle, MSSQL, and Tibero over loopback-only OpenSSH tunnels (`127.0.0.1`).
 - **Real-Time MCP ↔ `kordb ui` Approval Bridge**: Write proposals from MCP (`kordb_propose_write`) stream live via SSE (`/api/events`) to `kordb ui` for human approval/rejection.
+- **Ops Diagnostics & Compliance**: `kordb doctor` environment audit, `kordb policy-check` security regression suite, formula-injection-safe `kordb export`, ISMS-P `kordb compliance` Markdown reports, and offline-safe `SecurityAlerter` webhooks.
 - **Air-Gapped Local AI & Tauri v2 Desktop**: Loopback-only Ollama NL2SQL (`kordb ask`) and a least-privilege Tauri v2 native desktop app (`apps/desktop`).
 
 ## Quick Start
@@ -31,6 +34,8 @@ npx -y @ericseokgon/kordb demo
 npx -y @ericseokgon/kordb init
 npx -y @ericseokgon/kordb setup
 npx -y @ericseokgon/kordb ui
+npx -y @ericseokgon/kordb doctor
+npx -y @ericseokgon/kordb policy-check
 npx -y @ericseokgon/kordb ask "Show recent customer order totals" --execute
 ```
 

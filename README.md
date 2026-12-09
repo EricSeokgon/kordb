@@ -15,7 +15,7 @@
 
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
-> **상태:** v1.0.0 정식 릴리스 (MIT License · Zero-Dependency Core · 32개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.3.0 정식 릴리스 (MIT License · Zero-Dependency Core · 38개 자동화 보안/통합 테스트 통과)
 
 ## 핵심 기능
 
@@ -26,6 +26,7 @@ AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사�
 | **한국형 PII 보호 (10종)** | 주민등록번호, 휴대폰, 신용카드, 사업자등록번호, 법인등록번호, 여권번호, 운전면허번호, 은행 계좌번호 마스킹 + 세션 HMAC 일관 가명처리 |
 | **멀티 DB 데이터 가상화** | DuckDB 인프로세스 연합 쿼리 (PostgreSQL · MySQL · SQLite · Parquet/CSV · Oracle · MSSQL · Tibero + 제로트러스트 SSH 터널링) |
 | **실시간 Human-in-the-Loop** | MCP `kordb_propose_write` → `.kordb/tickets.json` + SSE(`/api/events`)로 `kordb ui`에 실시간 승인 카드 푸시, SHA-256 해시 체인 감사 로그 |
+| **운영 진단 & 컴플라이언스** | `kordb doctor` 일괄 진단, `kordb policy-check` 보안 회귀 테스트, CSV 수식 인젝션 방어 `kordb export`, ISMS-P 대응 `kordb compliance`, 오프라인 존중 `SecurityAlerter` |
 | **에어갭 로컬 AI & 데스크톱** | `127.0.0.1` 전용 로컬 Ollama NL2SQL(`kordb ask`, `/api/nl2sql`) 및 Tauri v2 네이티브 데스크톱 앱(`apps/desktop`) |
 
 ## 빠른 시작
@@ -43,18 +44,26 @@ npx -y @ericseokgon/kordb setup
 # 4. 로컬 제로트러스트 웹 워크벤치 실행 (127.0.0.1 + 256-bit CSRF 토큰 + 실시간 SSE 승인함)
 npx -y @ericseokgon/kordb ui
 
-# 5. 로컬 Ollama(127.0.0.1:11434)로 자연어 → 검증된 SQL 생성
+# 5. 환경 진단 및 제로트러스트 보안 정책 회귀 검증
+npx -y @ericseokgon/kordb doctor
+npx -y @ericseokgon/kordb policy-check
+
+# 6. 로컬 Ollama(127.0.0.1:11434)로 자연어 → 검증된 SQL 생성
 npx -y @ericseokgon/kordb ask "최근 고객별 주문 금액 보여줘" --execute
 ```
 
 ## CLI 명령어 요약
 
 - `kordb init [--force]` — 제로트러스트 기본 `kordb.catalog.yaml`, `kordb.policy.yaml`, `.gitignore` 생성
+- `kordb doctor [--ollama]` — Node 런타임·카탈로그 보안·감사 로그 해시 체인·드라이버·SSH·Ollama 상태 일괄 진단
+- `kordb policy-check [--role ai_analyst]` — 다중 문장·DDL·CTE DML·`WHERE` PII 사이드채널·`CROSS JOIN`·파일 I/O 차단 회귀 검증
 - `kordb secret <set|list|check|rm>` — 셸 히스토리에 평문을 남기지 않는 숨김 입력 기반 암호화 볼트 관리
 - `kordb setup [--project] [--dry-run] [--remove]` — AI 에이전트 MCP 설정 자동 등록(기존 서버 보존 + `.kordb.bak` 백업)
 - `kordb ui [--port 4310]` — `127.0.0.1` 전용 실시간 SQL 워크벤치 + MCP 승인함 서버 실행
 - `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status`)
 - `kordb ask "<질문>" [--execute] [--model qwen2.5-coder:7b]` — 오프라인 로컬 Ollama NL2SQL + AST/RBAC/비용 3중 검증
+- `kordb export "<SQL>" --format csv|json --out <파일>` — PII 마스킹 및 CSV 수식 인젝션 방어가 적용된 안전 데이터 내보내기
+- `kordb compliance [--out report.md]` — ISMS-P / 개인정보보호법 감사 제출용 Markdown 컴플라이언스 리포트 생성
 - `kordb audit verify` — `.kordb/audit.jsonl` SHA-256 해시 체인 변조 여부 검증
 
 ## 라이선스
