@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AuditLogger, DEFAULT_CATALOG, DEFAULT_POLICY } from "../../core/src/index.mjs";
+import { AuditLogger, TicketStore, DEFAULT_CATALOG, DEFAULT_POLICY } from "../../core/src/index.mjs";
 import { KorDbEngine } from "../../federation/src/index.mjs";
 import { startStdioMcpServer } from "../../mcp/src/server.mjs";
 import { runMcpSetup } from "../../mcp/src/setup.mjs";
@@ -10,8 +10,10 @@ import { runSecretCommand } from "../src/secret-cmd.mjs";
 import { runInitCommand } from "../src/init-cmd.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
-const auditLogger = new AuditLogger(path.resolve(".kordb/audit.jsonl"));
-const engine = new KorDbEngine({ catalog: DEFAULT_CATALOG, policy: DEFAULT_POLICY, auditLogger });
+const baseDir = process.env.KORDB_CWD ? path.resolve(process.env.KORDB_CWD) : process.cwd();
+const auditLogger = new AuditLogger(path.join(baseDir, ".kordb", "audit.jsonl"));
+const ticketStore = new TicketStore(path.join(baseDir, ".kordb", "tickets.json"));
+const engine = new KorDbEngine({ catalog: DEFAULT_CATALOG, policy: DEFAULT_POLICY, auditLogger, ticketStore });
 
 const [cmd, ...args] = process.argv.slice(2);
 
@@ -30,12 +32,14 @@ function parseSetupFlags(argv) {
 }
 
 try {
-  if (cmd === "ui") {
+  if (cmd === "--version" || cmd === "-v") {
+    console.log("0.3.0");
+  } else if (cmd === "ui") {
     const portIdx = args.indexOf("--port");
     const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4310;
     const { url } = await startUiServer({ engine, auditLogger, port });
     console.log(`kordb 로컬 제로트러스트 워크벤치 실행 중: ${url}`);
-    console.log("보안 바인딩: 127.0.0.1 전용 · 256-bit 세션 CSRF 토큰 자동 적용됨 (종료: Ctrl+C)");
+    console.log("보안 바인딩: 127.0.0.1 전용 · 256-bit 세션 CSRF 토큰 + MCP 실시간 SSE 승인 브리지 활성 (종료: Ctrl+C)");
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else if (cmd === "mcp") {
@@ -68,7 +72,7 @@ try {
     console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
     console.log(auditLogger.verify());
   } else {
-    console.log("Usage: kordb <ui [--port 4310]|init|secret <set|list|rm|check>|setup|demo|catalog|query <SQL>|audit verify|mcp>");
+    console.log("Usage: kordb <ui [--port 4310]|init|secret <set|list|rm|check>|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
   }
 } catch (err) {
   console.error(err.message);

@@ -69,12 +69,29 @@ function detokenizeRowsForLocalGui(engine, rows) {
 }
 
 /**
- * 127.0.0.1 전용 제로트러스트 로컬 워크벤치 HTTP 서버
+ * 127.0.0.1 전용 제로트러스트 로컬 워크벤치 HTTP + SSE 서버
  * - 부팅 시 1회성 256-bit 세션 토큰 발급 (CSRF 방어)
- * - 모든 /api/* 요청은 X-Kordb-Token 검증 및 localhost Origin 검증 필수
+ * - 모든 /api/* 요청은 X-Kordb-Token(또는 SSE ?token=) 검증 및 localhost Origin 검증 필수
+ * - /api/events SSE 스트림으로 외부 MCP 에이전트의 쓰기 승인 요청을 실시간 푸시
  */
-export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PATH } = {}) {
+export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PATH, watchIntervalMs = 250 } = {}) {
   const sessionToken = crypto.randomBytes(24).toString("hex");
+  const sseClients = new Set();
+
+  function broadcastTickets(tickets = engine.listTickets()) {
+    const payload = `event: tickets\ndata: ${JSON.stringify({ tickets })}\n\n`;
+    for (const client of sseClients) {
+      try {
+        client.write(payload);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  }
+
+  const stopWatching = engine.ticketStore
+    ? engine.ticketStore.watch((tickets) => broadcastTickets(tickets), watchIntervalMs)
+    : () => {};
 
   const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url, "http://127.0.0.1");
@@ -95,16 +112,33 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
       return;
     }
 
-    // 2. Zero-Trust API Guard (Origin + X-Kordb-Token)
+    // 2. Zero-Trust API Guard (Origin + X-Kordb-Token or SSE query token)
     if (pathname.startsWith("/api/")) {
       const origin = req.headers.origin;
       if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) {
         return sendJson(res, 403, { error: "ORIGIN_BLOCKED", message: "로컬 호스트 외의 Origin 요청은 차단됩니다." });
       }
-      const reqToken = req.headers["x-kordb-token"];
+      const reqToken =
+        pathname === "/api/events"
+          ? req.headers["x-kordb-token"] || urlObj.searchParams.get("token")
+          : req.headers["x-kordb-token"];
       if (!safeEqual(reqToken, sessionToken)) {
         return sendJson(res, 403, { error: "INVALID_SESSION_TOKEN", message: "유효한 kordb 로컬 세션 토큰이 필요합니다." });
       }
+    }
+
+    // 3. SSE 실시간 승인 브리지 (/api/events)
+    if (req.method === "GET" && pathname === "/api/events") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+        "X-Content-Type-Options": "nosniff",
+      });
+      sseClients.add(res);
+      res.write(`event: tickets\ndata: ${JSON.stringify({ tickets: engine.listTickets() })}\n\n`);
+      req.on("close", () => sseClients.delete(res));
+      return;
     }
 
     try {
@@ -136,13 +170,14 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
 
       // GET /api/tickets
       if (req.method === "GET" && pathname === "/api/tickets") {
-        return sendJson(res, 200, { tickets: Array.from(engine.pendingTickets.values()).reverse() });
+        return sendJson(res, 200, { tickets: engine.listTickets() });
       }
 
       // POST /api/tickets/propose
       if (req.method === "POST" && pathname === "/api/tickets/propose") {
         const { sql, role = "dev_writer" } = await readJsonBody(req);
         const ticket = engine.proposeWrite({ sql, role, actor: "local_gui" });
+        broadcastTickets();
         return sendJson(res, 200, { ticket });
       }
 
@@ -150,23 +185,15 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
       const approveMatch = pathname.match(/^\/api\/tickets\/([^/]+)\/approve$/);
       if (req.method === "POST" && approveMatch) {
         const ticket = engine.approveWrite(approveMatch[1], "local_gui_admin");
+        broadcastTickets();
         return sendJson(res, 200, { ticket });
       }
 
       // POST /api/tickets/:id/reject
       const rejectMatch = pathname.match(/^\/api\/tickets\/([^/]+)\/reject$/);
       if (req.method === "POST" && rejectMatch) {
-        const ticket = engine.pendingTickets.get(rejectMatch[1]);
-        if (!ticket) return sendJson(res, 404, { error: "NOT_FOUND", message: "티켓을 찾을 수 없습니다." });
-        ticket.status = "REJECTED";
-        auditLogger?.record({
-          actor: "local_gui_admin",
-          role: ticket.role,
-          action: "REJECT_WRITE",
-          sql: ticket.sql,
-          status: "BLOCKED",
-          reason: "USER_REJECTED",
-        });
+        const ticket = engine.rejectWrite(rejectMatch[1], "local_gui_admin", "USER_REJECTED");
+        broadcastTickets();
         return sendJson(res, 200, { ticket });
       }
 
@@ -190,11 +217,21 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
     }
   });
 
-  return { server, sessionToken };
+  server.on("close", () => {
+    stopWatching();
+    for (const client of sseClients) {
+      try {
+        client.end();
+      } catch {}
+    }
+    sseClients.clear();
+  });
+
+  return { server, sessionToken, broadcastTickets };
 }
 
-export function startUiServer({ engine, auditLogger, port = 4310, htmlPath = DEFAULT_HTML_PATH } = {}) {
-  const { server, sessionToken } = createUiServer({ engine, auditLogger, htmlPath });
+export function startUiServer({ engine, auditLogger, port = 4310, htmlPath = DEFAULT_HTML_PATH, watchIntervalMs = 250 } = {}) {
+  const { server, sessionToken, broadcastTickets } = createUiServer({ engine, auditLogger, htmlPath, watchIntervalMs });
   return new Promise((resolve, reject) => {
     server.on("error", reject);
     server.listen(port, "127.0.0.1", () => {
@@ -202,6 +239,7 @@ export function startUiServer({ engine, auditLogger, port = 4310, htmlPath = DEF
       resolve({
         server,
         sessionToken,
+        broadcastTickets,
         port: addr.port,
         url: `http://127.0.0.1:${addr.port}`,
       });

@@ -16,8 +16,7 @@ test("OS별 Claude Desktop · Claude Code · Cursor 설정 경로 해석", () =>
     homeDir: "C:\\Users\\eric",
     appData: "C:\\Users\\eric\\AppData\\Roaming",
   });
-  assert.equal(winTargets[0].configPath.includes("Claude"), true);
-  assert.equal(winTargets[0].configPath.endsWith("claude_desktop_config.json"), true);
+  assert.equal(winTargets[0].configPath, "C:\\Users\\eric\\AppData\\Roaming\\Claude\\claude_desktop_config.json");
 
   const macTargets = getClientTargets({ platform: "darwin", homeDir: "/Users/eric" });
   assert.equal(macTargets[0].configPath, "/Users/eric/Library/Application Support/Claude/claude_desktop_config.json");
@@ -27,17 +26,13 @@ test("OS별 Claude Desktop · Claude Code · Cursor 설정 경로 해석", () =>
 test("kordb setup: 기존 MCP 서버 보존 + 백업 생성 + 원클릭 등록 및 제거", () => {
   const home = makeTempHome();
   const appData = path.join(home, "AppData", "Roaming");
-  const targets = getClientTargets({ homeDir: home, appData });
+  const hostTargets = getClientTargets({ homeDir: home, appData });
 
-  for (const t of targets) {
-    fs.mkdirSync(t.detectDir, { recursive: true });
-    if (t.requireExistingFileOrDir) {
-      fs.mkdirSync(t.requireExistingFileOrDir, { recursive: true });
-    }
-  }
+  fs.mkdirSync(hostTargets[0].detectDir, { recursive: true });
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  fs.mkdirSync(hostTargets[2].detectDir, { recursive: true });
 
-  // 기존 Cursor 설정에 kordoc 서버가 이미 등록된 상태 시뮬레이션
-  const cursorCfgPath = targets.find((t) => t.id === "cursor").configPath;
+  const cursorCfgPath = hostTargets[2].configPath;
   fs.writeFileSync(
     cursorCfgPath,
     JSON.stringify({ mcpServers: { kordoc: { command: "npx", args: ["-y", "kordoc", "mcp"] } } }, null, 2),

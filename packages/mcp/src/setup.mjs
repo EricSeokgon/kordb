@@ -8,7 +8,7 @@ import path from "node:path";
 export function getClientTargets({
   platform = process.platform,
   homeDir = os.homedir(),
-  appData = process.env.APPDATA || path.join(homeDir, "AppData", "Roaming"),
+  appData = process.env.APPDATA || (platform === "win32" ? path.win32.join(homeDir, "AppData", "Roaming") : path.posix.join(homeDir, "AppData", "Roaming")),
   cwd = process.cwd(),
   includeProject = false,
 } = {}) {

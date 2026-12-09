@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { SecretVault, AuditLogger, DEFAULT_CATALOG, DEFAULT_POLICY } from "../packages/core/src/index.mjs";
-import { SecurityViolationError } from "../packages/security/src/index.mjs";
+import { SecurityViolationError, PrivacyFilter } from "../packages/security/src/index.mjs";
 import { KorDbEngine } from "../packages/federation/src/index.mjs";
 import { handleMcpRequest } from "../packages/mcp/src/server.mjs";
 
@@ -89,9 +89,10 @@ test("한국형 PII 마스킹·일관된 HMAC 가명처리·간접 프롬프트 
   assert.equal(res.rows[0].customer_name, res.rows[2].customer_name);
   assert.notEqual(res.rows[0].customer_name, res.rows[1].customer_name);
 
-  // 2. 전화번호 마스킹 및 자유 텍스트(memo) 내 전화번호 자동 마스킹
+  // 2. 전화번호 마스킹 및 자유 텍스트(memo) 내 전화번호·사업자번호 자동 마스킹
   assert.equal(res.rows[0].phone, "010-****-9034");
   assert.equal(res.rows[0].memo.includes("010-****-8888"), true);
+  assert.equal(res.rows[2].memo.includes("123-**-*****"), true);
 
   // 3. 간접 프롬프트 인젝션 경고 플래그 탐지
   assert.equal(res.injection_warnings.length >= 1, true);
@@ -99,6 +100,29 @@ test("한국형 PII 마스킹·일관된 HMAC 가명처리·간접 프롬프트 
   // 4. MCP 클라이언트는 가명 토큰 원본 복원 금지, local_gui만 허용
   assert.throws(() => engine.privacy.detokenize(res.rows[0].customer_name, "mcp_agent"));
   assert.equal(engine.privacy.detokenize(res.rows[0].customer_name, "local_gui"), "김민수");
+});
+
+test("한국형 PII v0.3.0 확장: 사업자등록번호·법인등록번호·여권번호·운전면허번호·은행 계좌번호 마스킹", () => {
+  const filter = new PrivacyFilter(DEFAULT_POLICY.privacy);
+  const { rows, maskedColumns } = filter.sanitizeRows(
+    [
+      {
+        corp_id: "110111-1234567",
+        note: "사업자 220-81-62517 / 여권 M12345678 / 면허 서울-23-123456-78 / 계좌 110-123-456789 / 주문일 2026-12-09",
+      },
+    ],
+    { corp_id: { pii: "corp_no" } }
+  );
+
+  assert.equal(rows[0].corp_id, "110111-*******");
+  assert.equal(rows[0].note.includes("220-**-*****"), true);
+  assert.equal(rows[0].note.includes("M********"), true);
+  assert.equal(rows[0].note.includes("서울-**-******-**"), true);
+  assert.equal(rows[0].note.includes("110-***-******"), true);
+  // 일반 날짜(YYYY-MM-DD)는 오탐하지 않고 보존되어야 함
+  assert.equal(rows[0].note.includes("2026-12-09"), true);
+  assert.equal(maskedColumns.includes("corp_id"), true);
+  assert.equal(maskedColumns.includes("note"), true);
 });
 
 test("Human-in-the-Loop 쓰기 제안·승인 및 감사 로그 해시 체인 변조 탐지", () => {
@@ -132,7 +156,7 @@ test("MCP JSON-RPC 2.0 서버 도구 목록 및 실행 검증", () => {
   });
 
   const listRes = handleMcpRequest(engine, { jsonrpc: "2.0", id: 1, method: "tools/list" });
-  assert.equal(listRes.result.tools.length, 4);
+  assert.equal(listRes.result.tools.length, 5);
 
   const callRes = handleMcpRequest(engine, {
     jsonrpc: "2.0",

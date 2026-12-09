@@ -26,11 +26,20 @@ const TOOLS = [
   },
   {
     name: "kordb_propose_write",
-    description: "쓰기 쿼리를 즉시 실행하지 않고 Dry-run 시뮬레이션과 사람 승인용 Diff 티켓을 생성합니다.",
+    description: "쓰기 쿼리를 즉시 실행하지 않고 Dry-run 시뮬레이션과 사람 승인용 Diff 티켓을 생성하여 kordb ui로 실시간 전송합니다.",
     inputSchema: {
       type: "object",
       required: ["sql"],
       properties: { sql: { type: "string" }, role: { type: "string" } },
+    },
+  },
+  {
+    name: "kordb_ticket_status",
+    description: "kordb_propose_write로 생성한 승인 티켓의 현재 상태(PENDING_APPROVAL / APPROVED_AND_COMMITTED / REJECTED)를 조회합니다.",
+    inputSchema: {
+      type: "object",
+      required: ["ticketId"],
+      properties: { ticketId: { type: "string" } },
     },
   },
 ];
@@ -48,7 +57,7 @@ export function handleMcpRequest(engine, message) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "kordb-mcp", version: "0.1.0" },
+        serverInfo: { name: "kordb-mcp", version: "0.3.0" },
       },
     };
   }
@@ -65,7 +74,11 @@ export function handleMcpRequest(engine, message) {
       else if (name === "kordb_describe_view") data = engine.describeView(args.view, args.role);
       else if (name === "kordb_query") data = engine.query({ sql: args.sql, role: args.role });
       else if (name === "kordb_propose_write") data = engine.proposeWrite({ sql: args.sql, role: args.role });
-      else throw new Error(`알 수 없는 도구입니다: ${name}`);
+      else if (name === "kordb_ticket_status") {
+        const ticket = engine.getTicket(args.ticketId);
+        if (!ticket) throw new Error(`승인 티켓을 찾을 수 없습니다: ${args.ticketId}`);
+        data = ticket;
+      } else throw new Error(`알 수 없는 도구입니다: ${name}`);
 
       return {
         jsonrpc: "2.0",

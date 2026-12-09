@@ -1,11 +1,11 @@
 {
   "name": "@ericseokgon/kordb",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "kordb": "./packages/cli/bin/kordb.mjs"
+    "kordb": "packages/cli/bin/kordb.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -33,7 +33,7 @@
   "homepage": "https://github.com/EricSeokgon/kordb#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/EricSeokgon/kordb.git"
+    "url": "git+https://github.com/EricSeokgon/kordb.git"
   },
   "bugs": {
     "url": "https://github.com/EricSeokgon/kordb/issues"
