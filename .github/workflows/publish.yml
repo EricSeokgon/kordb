@@ -11,17 +11,17 @@ permissions:
 
 jobs:
   publish:
-    name: Verify & Publish (npm + GitHub Release)
+    name: Verify & Publish (npm OIDC/Token + GitHub Release)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: "https://registry.npmjs.org"
 
       - name: Verify git tag matches package.json & server.json version
@@ -35,12 +35,13 @@ jobs:
           fi
           echo "Version verified: $TAG_VER"
 
-      - name: Run full test suite & demo
+      - name: Run full test suite, demo, and doctor check
         run: |
           npm test
           npm run demo
+          node packages/cli/bin/kordb.mjs doctor
 
-      - name: Publish to npm with provenance
+      - name: Publish to npm with provenance (supports Trusted Publishing OIDC or token)
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.KORDB_GITHUB_ACTIONS }}
