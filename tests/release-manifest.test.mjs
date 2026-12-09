@@ -8,7 +8,7 @@ test("배포 매니페스트: package.json · server.json 버전 및 MCP Registr
   const srv = JSON.parse(fs.readFileSync(path.resolve("server.json"), "utf8"));
 
   assert.equal(pkg.version, srv.version);
-  assert.equal(srv.packages[0].identifier, "kordb");
+  assert.equal(srv.packages[0].identifier, pkg.name);
   assert.equal(srv.packages[0].version, pkg.version);
   assert.equal(srv.packages[0].transport.type, "stdio");
   assert.equal(fs.existsSync(path.resolve("README-EN.md")), true);
