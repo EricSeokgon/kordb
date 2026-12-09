@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { analyzeAndValidateSql, assertRbacPermissions, PrivacyFilter, wrapAsUntrustedData } from "../../security/src/index.mjs";
+import { analyzeAndValidateSql, assertRbacPermissions, evaluateQueryCost, PrivacyFilter, wrapAsUntrustedData } from "../../security/src/index.mjs";
 
 // 제로 의존성 데모/테스트용 이기종 멀티 DB 샘플 데이터 (MySQL ERP + Postgres 주문 + Parquet 목표)
 const DEMO_SOURCES = {
@@ -101,6 +101,7 @@ export class KorDbEngine {
     try {
       const analysis = analyzeAndValidateSql(sql, rolePolicy);
       assertRbacPermissions(analysis, rolePolicy);
+      const costGuard = evaluateQueryCost(analysis, rolePolicy.cost_guard);
 
       const targetView = analysis.referencedViews[0];
       const baseRows = this.viewRows[targetView] || [];
@@ -135,7 +136,14 @@ export class KorDbEngine {
         maskedColumns: sanitized.maskedColumns,
       });
 
-      return wrapAsUntrustedData(sanitized);
+      return {
+        ...wrapAsUntrustedData(sanitized),
+        cost_guard: {
+          score: costGuard.score,
+          risk_level: costGuard.riskLevel,
+          warnings: costGuard.warnings,
+        },
+      };
     } catch (err) {
       this.auditLogger?.record({
         actor,

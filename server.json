@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.EricSeokgon/kordb",
-  "description": "Zero-trust AI-native multi-DB virtualization workbench & MCP server with Korean PII masking, SQL AST firewall, DuckDB federation, and real-time human-in-the-loop write approvals.",
+  "description": "Zero-trust AI-native multi-DB virtualization workbench & MCP server with Korean PII masking, hardened SQL AST firewall, EXPLAIN cost guardrails, DuckDB federation, and real-time human-in-the-loop write approvals.",
   "repository": {
     "url": "https://github.com/EricSeokgon/kordb",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@ericseokgon/kordb",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },

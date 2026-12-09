@@ -33,7 +33,7 @@ function parseSetupFlags(argv) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("0.3.0");
+    console.log("0.4.0");
   } else if (cmd === "ui") {
     const portIdx = args.indexOf("--port");
     const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4310;

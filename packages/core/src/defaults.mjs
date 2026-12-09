@@ -1,5 +1,5 @@
 /**
- * 기본 내장 카탈로그 & 제로트러스트 정책 (Phase 1 MVP)
+ * 기본 내장 카탈로그 & 제로트러스트 정책 (v0.4.0)
  */
 export const DEFAULT_CATALOG = {
   version: "1.0",
@@ -46,6 +46,15 @@ export const DEFAULT_POLICY = {
         block_system_catalogs: true,
         block_file_io: true,
       },
+      cost_guard: {
+        block_on_exceed: true,
+        block_cross_join: true,
+        max_joins: 4,
+        max_subquery_depth: 3,
+        max_cost_score: 80,
+        max_estimated_rows: 100000,
+        max_explain_cost: 50000,
+      },
     },
     dev_writer: {
       mode: "read_write",
@@ -62,6 +71,15 @@ export const DEFAULT_POLICY = {
         block_dml: false,
         block_system_catalogs: true,
         block_file_io: true,
+      },
+      cost_guard: {
+        block_on_exceed: true,
+        block_cross_join: true,
+        max_joins: 6,
+        max_subquery_depth: 4,
+        max_cost_score: 90,
+        max_estimated_rows: 250000,
+        max_explain_cost: 100000,
       },
     },
   },
