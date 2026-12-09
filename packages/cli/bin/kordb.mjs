@@ -11,6 +11,7 @@ import { runInitCommand } from "../src/init-cmd.mjs";
 import { runDoctorCommand } from "../src/doctor-cmd.mjs";
 import { runExportCommand } from "../src/export-cmd.mjs";
 import { runComplianceCommand } from "../src/compliance-cmd.mjs";
+import { runPolicyCheckCommand } from "../src/policy-check-cmd.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const baseDir = process.env.KORDB_CWD ? path.resolve(process.env.KORDB_CWD) : process.cwd();
@@ -36,11 +37,15 @@ function parseSetupFlags(argv) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.2.0");
+    console.log("1.3.0");
   } else if (cmd === "doctor") {
     const checkOllama = args.includes("--ollama");
     const report = await runDoctorCommand({ baseDir, auditLogger, checkOllama });
     console.log(JSON.stringify(report, null, 2));
+  } else if (cmd === "policy-check") {
+    const report = runPolicyCheckCommand(engine, args);
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.allPassed) process.exitCode = 1;
   } else if (cmd === "export") {
     const report = runExportCommand(engine, args);
     console.log(JSON.stringify(report, null, 2));
@@ -107,7 +112,7 @@ try {
     console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
     console.log(auditLogger.verify());
   } else {
-    console.log("Usage: kordb <doctor|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
+    console.log("Usage: kordb <doctor|policy-check|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
   }
 } catch (err) {
   console.error(err.message);

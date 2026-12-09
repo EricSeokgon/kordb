@@ -119,7 +119,7 @@ export async function runDoctorCommand({
 
   const healthy = checks.every((c) => c.name === "ssh_client" || c.name === "local_ollama" || c.ok);
   return {
-    version: "1.2.0",
+    version: "1.3.0",
     offlineMode: process.env.KORDB_OFFLINE !== "0",
     healthy,
     checks,
