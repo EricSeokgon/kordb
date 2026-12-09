@@ -1,6 +1,6 @@
 {
-  "name": "kordb",
-  "version": "0.1.0",
+  "name": "@ericseokgon/kordb",
+  "version": "0.2.0",
   "description": "제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진",
   "type": "module",
   "license": "MIT",
@@ -10,7 +10,8 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "demo": "node packages/cli/bin/kordb.mjs demo",
-    "mcp": "node packages/cli/bin/kordb.mjs mcp"
+    "mcp": "node packages/cli/bin/kordb.mjs mcp",
+    "ui": "node packages/cli/bin/kordb.mjs ui"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -40,5 +41,19 @@
   "optionalDependencies": {
     "@duckdb/node-api": "^1.2.0",
     "yaml": "^2.7.0"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "packages/",
+    "apps/desktop/public/",
+    "kordb.catalog.yaml",
+    "kordb.policy.yaml",
+    "server.json",
+    "README.md",
+    "README-EN.md",
+    "LICENSE",
+    "SECURITY.md"
+  ]
 }

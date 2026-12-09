@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kordb ui — 제로트러스트 멀티 DB 워크벤치</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <header class="border-b border-slate-800 bg-slate-900 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="font-bold text-cyan-400">kordb ui</span>
+      <span class="text-xs mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">127.0.0.1 Live Engine</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="role-select" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200">
+        <option value="ai_analyst">ai_analyst (Read-Only)</option>
+        <option value="dev_writer">dev_writer (Dry-Run 승인)</option>
+      </select>
+      <button id="unmask-btn" type="button" class="text-xs px-2.5 py-1 rounded border bg-emerald-500/15 border-emerald-500/40 text-emerald-300 cursor-pointer">
+        PII 가명처리 ON
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+    <aside class="lg:col-span-3 border-r border-slate-800 bg-slate-900/50 p-3 space-y-3 overflow-y-auto">
+      <h2 class="text-xs font-semibold uppercase text-slate-400">통합 가상 카탈로그</h2>
+      <div id="catalog-list" class="space-y-2 text-xs"></div>
+      <h3 class="text-xs font-semibold uppercase text-slate-400 pt-2 border-t border-slate-800">마운트된 소스</h3>
+      <div id="source-list" class="space-y-1.5 text-xs"></div>
+    </aside>
+
+    <section class="lg:col-span-6 p-3 flex flex-col gap-3">
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-sql="SELECT order_id, customer_name, phone, email, amount, memo FROM sales.customer_orders_v" class="preset px-2 py-1 rounded bg-slate-800 text-cyan-300">통합 조회</button>
+        <button data-sql="SELECT * FROM sales.customer_orders_v; DROP TABLE users;" class="preset px-2 py-1 rounded bg-slate-800 text-rose-300">인젝션 테스트</button>
+        <button data-sql="SELECT customer_name, rrn FROM sales.customer_orders_v" class="preset px-2 py-1 rounded bg-slate-800 text-amber-300">금지 컬럼(rrn)</button>
+        <button data-write="UPDATE sales.customer_orders_v SET amount = 520000 WHERE order_id = 'ORD-001'" class="preset-write px-2 py-1 rounded bg-slate-800 text-emerald-300">쓰기 Diff 제안</button>
+      </div>
+      <textarea id="sql-input" rows="4" class="mono w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-cyan-100">SELECT order_id, customer_name, phone, email, amount, memo FROM sales.customer_orders_v</textarea>
+      <div class="flex justify-end gap-2">
+        <button id="propose-btn" type="button" class="text-xs px-3 py-1.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">쓰기 제안 (Dry-Run)</button>
+        <button id="run-btn" type="button" class="text-xs font-semibold px-3.5 py-1.5 rounded bg-cyan-500 text-slate-950">실행 (SELECT)</button>
+      </div>
+      <div id="banner" class="hidden p-2.5 rounded-lg border text-xs"></div>
+      <div id="results" class="overflow-x-auto flex-1"></div>
+    </section>
+
+    <aside class="lg:col-span-3 border-l border-slate-800 bg-slate-900/50 p-3 flex flex-col gap-3 overflow-y-auto">
+      <div>
+        <h2 class="text-xs font-semibold uppercase text-amber-300 mb-2">AI 쓰기 Diff 승인함</h2>
+        <div id="tickets" class="space-y-2 text-xs"></div>
+      </div>
+      <div class="pt-3 border-t border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-semibold uppercase text-slate-400">감사 로그 (SHA-256)</h2>
+          <button id="verify-btn" type="button" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">무결성 검증</button>
+        </div>
+        <div id="audit-status" class="text-[11px] text-emerald-400 mb-2"></div>
+        <div id="audit-list" class="space-y-1.5 text-[11px]"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const TOKEN = window.__KORDB_TOKEN__ || "";
+    let unmask = false;
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Kordb-Token": TOKEN,
+          ...(opts.headers || {}),
+        },
+      });
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    function showBanner(type, text) {
+      const el = document.getElementById("banner");
+      el.classList.remove("hidden");
+      const cls = type === "error"
+        ? "bg-rose-500/10 border-rose-500/40 text-rose-200"
+        : type === "warn"
+        ? "bg-amber-500/10 border-amber-500/40 text-amber-200"
+        : "bg-emerald-500/10 border-emerald-500/40 text-emerald-200";
+      el.className = `p-2.5 rounded-lg border text-xs ${cls}`;
+      el.textContent = text;
+    }
+
+    async function loadCatalog() {
+      const role = document.getElementById("role-select").value;
+      const { data } = await api(`/api/catalog?role=${encodeURIComponent(role)}`);
+      document.getElementById("catalog-list").innerHTML = (data.views || []).map((v) => `
+        <div class="p-2 rounded bg-slate-950 border border-slate-800">
+          <div class="mono text-cyan-300 font-semibold">${v.view}</div>
+          <div class="text-slate-400 text-[11px] mt-0.5">${v.description}</div>
+          <div class="mt-1.5 space-y-0.5">
+            ${Object.entries(v.columns).map(([c, m]) => `<div class="flex justify-between"><span class="mono">${c}</span><span class="text-slate-500">${m.pii || m.type}</span></div>`).join("")}
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("source-list").innerHTML = (data.sources || []).map((s) => `
+        <div class="p-1.5 rounded bg-slate-950 border border-slate-800 flex justify-between">
+          <span class="mono">${s.id}</span><span class="text-emerald-400">${s.type}</span>
+        </div>
+      `).join("");
+    }
+
+    async function runQuery() {
+      const sql = document.getElementById("sql-input").value;
+      const role = document.getElementById("role-select").value;
+      const { ok, data } = await api("/api/query", {
+        method: "POST",
+        body: JSON.stringify({ sql, role, unmask }),
+      });
+      if (!ok) {
+        showBanner("error", `[${data.error}] ${data.message}`);
+        await loadAudit();
+        return;
+      }
+      if (data.injection_warnings && data.injection_warnings.length > 0) {
+        showBanner("warn", `간접 프롬프트 인젝션 경고 (${data.injection_warnings.length}건) — 비신뢰 경계(${data.boundary})로 격리됨`);
+      } else {
+        showBanner("ok", `조회 성공: ${data.row_count}건 (마스킹 컬럼: ${(data.masked_columns || []).join(", ") || "없음"})`);
+      }
+      const rows = data.rows || [];
+      if (!rows.length) {
+        document.getElementById("results").innerHTML = "<div class='text-xs text-slate-500'>결과가 없습니다.</div>";
+      } else {
+        const cols = Object.keys(rows[0]);
+        document.getElementById("results").innerHTML = `
+          <table class="w-full text-xs border-collapse">
+            <thead><tr class="bg-slate-900">${cols.map((c) => `<th class="text-left mono px-2.5 py-1.5 border-b border-slate-800 text-slate-400">${c}</th>`).join("")}</tr></thead>
+            <tbody>${rows.map((r) => `<tr class="hover:bg-slate-900/60">${cols.map((c) => `<td class="px-2.5 py-1.5 border-b border-slate-800/60 mono">${r[c] ?? ""}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table>
+        `;
+      }
+      await loadAudit();
+    }
+
+    async function proposeWrite() {
+      const sql = document.getElementById("sql-input").value;
+      const { ok, data } = await api("/api/tickets/propose", {
+        method: "POST",
+        body: JSON.stringify({ sql, role: "dev_writer" }),
+      });
+      if (!ok) {
+        showBanner("error", `[${data.error}] ${data.message}`);
+      } else {
+        showBanner("warn", `Dry-Run 승인 티켓 생성됨: ${data.ticket.ticketId}`);
+      }
+      await loadTickets();
+      await loadAudit();
+    }
+
+    async function loadTickets() {
+      const { data } = await api("/api/tickets");
+      const list = data.tickets || [];
+      document.getElementById("tickets").innerHTML = list.length
+        ? list.map((t) => `
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-1.5">
+            <div class="flex justify-between"><span class="mono font-semibold">${t.ticketId}</span><span class="text-amber-300">${t.status}</span></div>
+            <div class="mono text-[11px] text-cyan-200 break-all">${t.sql}</div>
+            ${t.status === "PENDING_APPROVAL" ? `
+              <div class="flex gap-1.5 pt-1">
+                <button data-approve="${t.ticketId}" class="approve-btn flex-1 py-1 rounded bg-emerald-500 text-slate-950 font-semibold">승인</button>
+                <button data-reject="${t.ticketId}" class="reject-btn flex-1 py-1 rounded bg-slate-800 text-rose-300">거부</button>
+              </div>` : ""}
+          </div>
+        `).join("")
+        : "<div class='text-slate-500'>대기 중인 승인 티켓 없음</div>";
+    }
+
+    async function loadAudit() {
+      const { data } = await api("/api/audit");
+      const v = data.verification || { valid: true, totalEntries: 0 };
+      document.getElementById("audit-status").textContent = v.valid
+        ? `해시 체인 정상 (총 ${v.totalEntries}건)`
+        : `경고: 변조 감지 (#${v.brokenAt})`;
+      document.getElementById("audit-list").innerHTML = (data.entries || []).slice(0, 8).map((e) => `
+        <div class="p-1.5 rounded bg-slate-950 border border-slate-800">
+          <div class="flex justify-between"><span class="font-semibold">${e.action} · ${e.status}</span><span class="mono text-slate-500">${e.hash.slice(0, 8)}</span></div>
+          <div class="text-slate-400 truncate">${e.reason || `rows=${e.rowCount}`}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("run-btn").addEventListener("click", runQuery);
+    document.getElementById("propose-btn").addEventListener("click", proposeWrite);
+    document.getElementById("role-select").addEventListener("change", loadCatalog);
+    document.getElementById("unmask-btn").addEventListener("click", () => {
+      unmask = !unmask;
+      const btn = document.getElementById("unmask-btn");
+      btn.textContent = unmask ? "로컬 원본 복원 ON" : "PII 가명처리 ON";
+      runQuery();
+    });
+    document.getElementById("verify-btn").addEventListener("click", loadAudit);
+    document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
+      document.getElementById("sql-input").value = b.dataset.sql;
+      runQuery();
+    }));
+    document.querySelectorAll(".preset-write").forEach((b) => b.addEventListener("click", () => {
+      document.getElementById("role-select").value = "dev_writer";
+      document.getElementById("sql-input").value = b.dataset.write;
+      proposeWrite();
+    }));
+    document.getElementById("tickets").addEventListener("click", async (e) => {
+      const a = e.target.closest(".approve-btn");
+      const r = e.target.closest(".reject-btn");
+      if (a) {
+        await api(`/api/tickets/${a.dataset.approve}/approve`, { method: "POST" });
+        await loadTickets();
+        await loadAudit();
+      } else if (r) {
+        await api(`/api/tickets/${r.dataset.reject}/reject`, { method: "POST" });
+        await loadTickets();
+        await loadAudit();
+      }
+    });
+
+    loadCatalog().then(() => { runQuery(); loadTickets(); });
+  </script>
+</body>
+</html>

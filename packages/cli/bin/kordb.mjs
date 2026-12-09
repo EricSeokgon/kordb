@@ -5,6 +5,7 @@ import { AuditLogger, DEFAULT_CATALOG, DEFAULT_POLICY } from "../../core/src/ind
 import { KorDbEngine } from "../../federation/src/index.mjs";
 import { startStdioMcpServer } from "../../mcp/src/server.mjs";
 import { runMcpSetup } from "../../mcp/src/setup.mjs";
+import { startUiServer } from "../../ui-server/src/server.mjs";
 import { runSecretCommand } from "../src/secret-cmd.mjs";
 import { runInitCommand } from "../src/init-cmd.mjs";
 
@@ -29,45 +30,45 @@ function parseSetupFlags(argv) {
 }
 
 try {
-  if (cmd === "init") {
-    const report = runInitCommand(args);
-    console.log(JSON.stringify(report, null, 2));
+  if (cmd === "ui") {
+    const portIdx = args.indexOf("--port");
+    const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4310;
+    const { url } = await startUiServer({ engine, auditLogger, port });
+    console.log(`kordb 로컬 제로트러스트 워크벤치 실행 중: ${url}`);
+    console.log("보안 바인딩: 127.0.0.1 전용 · 256-bit 세션 CSRF 토큰 자동 적용됨 (종료: Ctrl+C)");
+  } else if (cmd === "init") {
+    console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else if (cmd === "mcp") {
     startStdioMcpServer(engine);
   } else if (cmd === "secret") {
-    const out = await runSecretCommand(args, { auditLogger });
-    console.log(JSON.stringify(out, null, 2));
+    console.log(JSON.stringify(await runSecretCommand(args, { auditLogger }), null, 2));
   } else if (cmd === "setup") {
     const opts = parseSetupFlags(args);
     const report = runMcpSetup({ cliBinPath: __filename, ...opts });
     if (report.detectedCount === 0) {
-      console.log("탐지된 AI 클라이언트가 없습니다. `--project` 옵션으로 현재 폴더에 `.mcp.json`을 생성하거나 `--clients cursor,claude-desktop`을 지정하세요.");
+      console.log("탐지된 AI 클라이언트가 없습니다. `--project` 옵션으로 `.mcp.json`을 생성하거나 `--clients cursor,claude-desktop`을 지정하세요.");
     } else {
       console.log(JSON.stringify(report, null, 2));
     }
   } else if (cmd === "catalog") {
     console.log(JSON.stringify(engine.listCatalog(), null, 2));
   } else if (cmd === "query") {
-    const sql = args.join(" ");
-    console.log(JSON.stringify(engine.query({ sql, actor: "cli_user" }), null, 2));
+    console.log(JSON.stringify(engine.query({ sql: args.join(" "), actor: "cli_user" }), null, 2));
   } else if (cmd === "audit" && args[0] === "verify") {
     console.log(JSON.stringify(auditLogger.verify(), null, 2));
   } else if (cmd === "demo") {
     console.log("=== [1] 가상 카탈로그 목록 (ai_analyst) ===");
     console.log(engine.listCatalog("ai_analyst"));
-
     console.log("\n=== [2] 멀티 DB 가상 뷰 통합 조회 + PII 가명처리/마스킹 + 인젝션 탐지 ===");
-    const res = engine.query({
+    console.log(JSON.stringify(engine.query({
       sql: "SELECT customer_name, phone, email, amount, memo, target_amount FROM sales.customer_orders_v",
       role: "ai_analyst",
       actor: "demo_agent",
-    });
-    console.log(JSON.stringify(res, null, 2));
-
+    }), null, 2));
     console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
     console.log(auditLogger.verify());
   } else {
-    console.log("Usage: kordb <init [--preset strict|dev] [--force]|secret <set|list|rm|check>|setup [--dry-run] [--project] [--remove]|demo|catalog|query <SQL>|audit verify|mcp>");
+    console.log("Usage: kordb <ui [--port 4310]|init|secret <set|list|rm|check>|setup|demo|catalog|query <SQL>|audit verify|mcp>");
   }
 } catch (err) {
   console.error(err.message);

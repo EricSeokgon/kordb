@@ -1,0 +1,51 @@
+name: Publish kordb to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    name: Verify & Publish (npm + GitHub Release)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify git tag matches package.json & server.json version
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          SRV_VER="$(node -p "require('./server.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ] || [ "$TAG_VER" != "$SRV_VER" ]; then
+            echo "Version mismatch: tag=$TAG_VER package.json=$PKG_VER server.json=$SRV_VER"
+            exit 1
+          fi
+          echo "Version verified: $TAG_VER"
+
+      - name: Run full test suite & demo
+        run: |
+          npm test
+          npm run demo
+
+      - name: Publish to npm with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

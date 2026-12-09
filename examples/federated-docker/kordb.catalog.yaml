@@ -1,0 +1,54 @@
+version: "1.0"
+engine:
+  type: duckdb
+  memory_limit: "2GB"
+  threads: 4
+  offline_mode: false
+
+sources:
+  pg_service:
+    type: postgres
+    host: 127.0.0.1
+    port: 5433
+    database: service_prod
+    credential_ref: "vault://demo_pg_ro"
+    ssl_mode: disable
+    read_only: true
+
+  mysql_legacy:
+    type: mysql
+    host: 127.0.0.1
+    port: 3307
+    database: erp_core
+    credential_ref: "vault://demo_mysql_ro"
+    read_only: true
+
+  targets_2026:
+    type: file
+    path: "./examples/federated-docker/data/2026_targets.csv"
+
+virtual_views:
+  sales.customer_orders_v:
+    description: "로컬 Docker MySQL(고객) + PostgreSQL(주문) + CSV(부서 목표) 실전 크로스 DB 연합 뷰"
+    sql: |
+      SELECT
+        o.order_id,
+        c.customer_name,
+        c.phone,
+        c.email,
+        c.rrn,
+        c.dept_code,
+        t.dept_name,
+        o.amount,
+        t.target_amount,
+        o.memo,
+        o.created_at
+      FROM mysql_legacy.customers c
+      JOIN pg_service.orders o ON c.customer_id = o.customer_id
+      LEFT JOIN targets_2026 t ON c.dept_code = t.dept_code
+    columns:
+      customer_name: { type: "VARCHAR", comment: "고객 실명", pii: "person_name" }
+      phone: { type: "VARCHAR", comment: "고객 연락처", pii: "phone_kr" }
+      email: { type: "VARCHAR", comment: "고객 이메일", pii: "email" }
+      rrn: { type: "VARCHAR", comment: "주민등록번호", pii: "rrn" }
+      amount: { type: "BIGINT", comment: "결제 금액(KRW)" }

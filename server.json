@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.EricSeokgon/kordb",
+  "description": "Zero-trust AI-native multi-DB workbench & MCP server with DuckDB virtualization, SQL AST firewall, Korean PII masking/pseudonymization, and human-in-the-loop write approvals.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/EricSeokgon/kordb",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@ericseokgon/kordb",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "KORDB_OFFLINE",
+          "description": "Set to 1 to enforce strict air-gapped offline mode.",
+          "isRequired": false,
+          "default": "1"
+        },
+        {
+          "name": "KORDB_ROLE",
+          "description": "Default RBAC role for MCP sessions (ai_analyst or dev_writer).",
+          "isRequired": false,
+          "default": "ai_analyst"
+        },
+        {
+          "name": "KORDB_MASTER_KEY",
+          "description": "Master passphrase for the local AES-256-GCM credential vault.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
