@@ -1,0 +1,163 @@
+import fs from "node:fs";
+
+/**
+ * 경량 내장 YAML 파서 (외부 yaml 패키지 미설치 시에도 kordb.catalog.yaml / kordb.policy.yaml 로드)
+ */
+function parseScalar(raw) {
+  const s = raw.trim();
+  if (s === "true") return true;
+  if (s === "false") return false;
+  if (s === "null" || s === "~") return null;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    return s.slice(1, -1);
+  }
+  // Inline array: ["a", "b"]
+  if (s.startsWith("[") && s.endsWith("]")) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return [];
+    return inner.split(",").map((item) => parseScalar(item));
+  }
+  // Inline object: { type: "VARCHAR", comment: "고객 실명" }
+  if (s.startsWith("{") && s.endsWith("}")) {
+    const inner = s.slice(1, -1).trim();
+    const obj = {};
+    if (!inner) return obj;
+    for (const part of inner.split(",")) {
+      const idx = part.indexOf(":");
+      if (idx === -1) continue;
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      obj[k] = parseScalar(v);
+    }
+    return obj;
+  }
+  return s;
+}
+
+function stripInlineComment(line) {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (ch === "#" && !inSingle && !inDouble && (i === 0 || line[i - 1] === " ")) {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
+export function parseSimpleYaml(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const root = {};
+  const stack = [{ indent: -1, container: root }];
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const cleanLine = stripInlineComment(rawLine);
+    if (!cleanLine.trim()) continue;
+
+    const indent = cleanLine.search(/\S/);
+    const trimmed = cleanLine.trim();
+
+    while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
+      stack.pop();
+    }
+    const parent = stack[stack.length - 1].container;
+
+    // Array item
+    if (trimmed.startsWith("- ")) {
+      const valStr = trimmed.slice(2).trim();
+      if (!Array.isArray(parent)) {
+        throw new Error(`YAML 배열 문법 오류 (line ${i + 1}): ${trimmed}`);
+      }
+      parent.push(parseScalar(valStr));
+      continue;
+    }
+
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx === -1) continue;
+
+    const key = trimmed.slice(0, colonIdx).trim().replace(/^["']|["']$/g, "");
+    const rest = trimmed.slice(colonIdx + 1).trim();
+
+    // Multi-line block scalar (|)
+    if (rest === "|") {
+      const blockLines = [];
+      let blockIndent = null;
+      while (i + 1 < lines.length) {
+        const nextRaw = lines[i + 1];
+        if (!nextRaw.trim()) {
+          blockLines.push("");
+          i++;
+          continue;
+        }
+        const nextIndent = nextRaw.search(/\S/);
+        if (nextIndent <= indent) break;
+        if (blockIndent === null) blockIndent = nextIndent;
+        blockLines.push(nextRaw.slice(blockIndent));
+        i++;
+      }
+      parent[key] = blockLines.join("\n").trim();
+      continue;
+    }
+
+    if (rest === "") {
+      // Peek next non-empty line to decide array vs object
+      let isArray = false;
+      for (let j = i + 1; j < lines.length; j++) {
+        const peek = stripInlineComment(lines[j]).trim();
+        if (!peek) continue;
+        isArray = peek.startsWith("- ");
+        break;
+      }
+      const child = isArray ? [] : {};
+      parent[key] = child;
+      stack.push({ indent, container: child });
+    } else {
+      parent[key] = parseScalar(rest);
+    }
+  }
+  return root;
+}
+
+export async function loadYamlFile(filePath) {
+  const raw = fs.readFileSync(filePath, "utf8");
+  try {
+    const yamlPkg = await import("yaml");
+    return yamlPkg.parse(raw);
+  } catch {
+    return parseSimpleYaml(raw);
+  }
+}
+
+/**
+ * 제로트러스트 카탈로그 검증: 평문 비밀번호 저장 원천 차단
+ */
+export function validateCatalogSecurity(catalog) {
+  const sources = catalog?.sources || {};
+  for (const [name, src] of Object.entries(sources)) {
+    if ("password" in src || "secret" in src || "api_key" in src) {
+      throw new Error(
+        `[SECURITY] 소스 '${name}'에 평문 자격증명 필드가 감지되었습니다. credential_ref('vault://' 또는 'env://')를 사용하세요.`
+      );
+    }
+    if (src.credential_ref && !/^(vault|keychain|env):\/\//.test(src.credential_ref)) {
+      throw new Error(
+        `[SECURITY] 소스 '${name}'의 credential_ref 형식이 올바르지 않습니다: ${src.credential_ref}`
+      );
+    }
+  }
+  return catalog;
+}
+
+export async function loadKorDbConfigs({
+  catalogPath = "kordb.catalog.yaml",
+  policyPath = "kordb.policy.yaml",
+} = {}) {
+  const catalog = validateCatalogSecurity(await loadYamlFile(catalogPath));
+  const policy = await loadYamlFile(policyPath);
+  return { catalog, policy };
+}

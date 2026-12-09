@@ -1,0 +1,32 @@
+name: 보안 · PII 규칙 제안 (Security & Privacy Feature)
+description: 새로운 한국형 PII 패턴, SQL 방화벽 규칙, 권한 제어 기능을 제안합니다.
+title: "[Security] "
+labels: ["security", "enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 제안 영역
+      options:
+        - 한국형 PII 마스킹 · 가명처리 패턴
+        - SQL AST 방화벽 규칙
+        - 간접 프롬프트 인젝션 방어
+        - RBAC · 정책(policy.yaml) 확장
+        - 감사 로그 · 폐쇄망 모드
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 제안 내용 및 필요성
+      description: 어떤 위험을 막거나 어떤 실무 요건을 해결하기 위한 규칙인지 설명해 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: 테스트 예시 (가상 샘플 데이터만 사용)
+      description: 정상 차단/마스킹 케이스와 오탐 방지 케이스를 가상 데이터로 적어 주세요.
+      placeholder: |
+        - 입력(가상): 010-1234-5678
+        - 기대 출력: 010-****-5678

@@ -1,0 +1,52 @@
+name: kordb CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & Security Gate (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run unit & security tests
+        run: npm test
+
+      - name: Run zero-trust federation demo
+        run: npm run demo
+
+      - name: Verify audit log hash chain
+        run: node packages/cli/bin/kordb.mjs audit verify
+
+  secret-hygiene:
+    name: Plaintext Credential Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for forbidden plaintext credential patterns
+        run: |
+          if grep -rnE "(password|secret|token)\s*[:=]\s*['\"][^'\"]{8,}['\"]" kordb.catalog.yaml kordb.policy.yaml 2>/dev/null; then
+            echo "ERROR: 설정 파일에 평문 자격증명이 감지되었습니다. vault:// 또는 keychain:// 참조를 사용하세요."
+            exit 1
+          fi
+          echo "OK: 설정 파일 내 평문 자격증명 없음"

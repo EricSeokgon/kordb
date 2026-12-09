@@ -25,10 +25,16 @@ export class SecretVault {
 
   _writeStore(data) {
     fs.mkdirSync(path.dirname(this.vaultPath), { recursive: true });
-    fs.writeFileSync(this.vaultPath, JSON.stringify(data, null, 2), { mode: 0o600 });
+    fs.writeFileSync(this.vaultPath, JSON.stringify(data, null, 2) + "\n", { mode: 0o600 });
   }
 
   setSecret(name, plaintext) {
+    if (!name || !/^[a-zA-Z0-9._-]+$/.test(name)) {
+      throw new Error(`유효하지 않은 시크릿 이름입니다: ${name}`);
+    }
+    if (!plaintext) {
+      throw new Error("빈 비밀번호는 저장할 수 없습니다.");
+    }
     const salt = crypto.randomBytes(16);
     const iv = crypto.randomBytes(12);
     const key = this._deriveKey(salt);
@@ -62,7 +68,29 @@ export class SecretVault {
     return decrypted.toString("utf8");
   }
 
+  hasSecret(name) {
+    const store = this._readStore();
+    return Boolean(store[name]);
+  }
+
+  deleteSecret(name) {
+    const store = this._readStore();
+    if (!store[name]) return false;
+    delete store[name];
+    this._writeStore(store);
+    return true;
+  }
+
   listSecretNames() {
     return Object.keys(this._readStore());
+  }
+
+  listMetadata() {
+    const store = this._readStore();
+    return Object.entries(store).map(([name, entry]) => ({
+      name,
+      ref: `vault://${name}`,
+      updatedAt: entry.updatedAt,
+    }));
   }
 }

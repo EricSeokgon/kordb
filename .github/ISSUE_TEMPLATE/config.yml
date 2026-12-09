@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 보안 취약점 비공개 제보 (Security Advisory)
+    url: https://github.com/EricSeokgon/kordb/security/advisories/new
+    about: SQL 방화벽 우회, PII 마스킹 누락, 자격증명 유출 등 보안 취약점은 공개 이슈 대신 비공개 제보를 이용해 주세요.

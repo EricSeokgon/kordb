@@ -1,0 +1,47 @@
+name: 버그 제보 (Bug Report)
+description: kordb 실행 오류, 멀티 DB 조회 문제, CLI/MCP 동작 버그를 제보합니다.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        보안 취약점(방화벽 우회, 개인정보 노출 등)은 이 양식이 아닌 **Security Advisory**로 비공개 제보해 주세요.
+  - type: textarea
+    id: summary
+    attributes:
+      label: 문제 요약
+      description: 어떤 상황에서 어떤 오류가 발생했는지 간단히 설명해 주세요.
+      placeholder: "예: sales.customer_orders_v 조회 시 특정 컬럼에서 예외 발생"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 재현 방법
+      description: 실행한 명령어, SQL, 또는 MCP 요청을 적어 주세요 (실제 운영 개인정보·비밀번호는 절대 포함하지 마세요).
+      placeholder: |
+        1. `kordb query "..."` 실행
+        2. 오류 메시지 확인
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 관련 컴포넌트
+      options:
+        - packages/core (볼트 · 감사 로그)
+        - packages/security (AST 방화벽 · RBAC · PII 마스킹)
+        - packages/federation (DuckDB 가상화 · 크로스 DB 조인)
+        - packages/mcp (MCP 서버 · 에이전트 연동)
+        - packages/cli (CLI 명령)
+        - apps/desktop (GUI 워크벤치)
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 실행 환경
+      placeholder: "예: Windows 11 / macOS 15, Node.js 20.x, PostgreSQL 16"
+    validations:
+      required: true
