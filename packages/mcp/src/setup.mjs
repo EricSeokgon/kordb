@@ -12,32 +12,33 @@ export function getClientTargets({
   cwd = process.cwd(),
   includeProject = false,
 } = {}) {
+  const p = platform === "win32" ? path.win32 : path.posix;
   const claudeDesktopPath =
     platform === "win32"
-      ? path.join(appData, "Claude", "claude_desktop_config.json")
+      ? p.join(appData, "Claude", "claude_desktop_config.json")
       : platform === "darwin"
-      ? path.join(homeDir, "Library", "Application Support", "Claude", "claude_desktop_config.json")
-      : path.join(homeDir, ".config", "Claude", "claude_desktop_config.json");
+      ? p.join(homeDir, "Library", "Application Support", "Claude", "claude_desktop_config.json")
+      : p.join(homeDir, ".config", "Claude", "claude_desktop_config.json");
 
   const targets = [
     {
       id: "claude-desktop",
       name: "Claude Desktop",
       configPath: claudeDesktopPath,
-      detectDir: path.dirname(claudeDesktopPath),
+      detectDir: p.dirname(claudeDesktopPath),
     },
     {
       id: "claude-code",
       name: "Claude Code",
-      configPath: path.join(homeDir, ".claude.json"),
+      configPath: p.join(homeDir, ".claude.json"),
       detectDir: homeDir,
-      requireExistingFileOrDir: path.join(homeDir, ".claude"),
+      requireExistingFileOrDir: p.join(homeDir, ".claude"),
     },
     {
       id: "cursor",
       name: "Cursor",
-      configPath: path.join(homeDir, ".cursor", "mcp.json"),
-      detectDir: path.join(homeDir, ".cursor"),
+      configPath: p.join(homeDir, ".cursor", "mcp.json"),
+      detectDir: p.join(homeDir, ".cursor"),
     },
   ];
 
@@ -45,7 +46,7 @@ export function getClientTargets({
     targets.push({
       id: "project-mcp",
       name: "Project (.mcp.json)",
-      configPath: path.join(cwd, ".mcp.json"),
+      configPath: p.join(cwd, ".mcp.json"),
       detectDir: cwd,
       alwaysInclude: true,
     });
