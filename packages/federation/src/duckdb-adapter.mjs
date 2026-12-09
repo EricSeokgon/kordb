@@ -1,4 +1,6 @@
 import path from "node:path";
+import { buildEnterpriseMountStatements, isEnterpriseDbType } from "./enterprise-connectors.mjs";
+import { SshTunnelManager } from "./ssh-tunnel.mjs";
 
 function escapeSqlStr(val) {
   return String(val ?? "").replace(/'/g, "''");
@@ -41,6 +43,7 @@ export function resolveCredential(ref, vault) {
 
 /**
  * 소스 정의를 DuckDB ATTACH / CREATE VIEW SQL 구문으로 컴파일
+ * PostgreSQL · MySQL · SQLite · Parquet/CSV/JSON · Oracle · MSSQL · Tibero 지원
  */
 export function buildMountStatements(alias, source, creds = {}) {
   const safeAlias = assertSafeIdent(alias);
@@ -93,17 +96,22 @@ export function buildMountStatements(alias, source, creds = {}) {
     return [`CREATE OR REPLACE VIEW ${safeAlias} AS SELECT * FROM ${reader};`];
   }
 
+  if (isEnterpriseDbType(type)) {
+    return buildEnterpriseMountStatements(safeAlias, source, creds);
+  }
+
   throw new Error(`지원하지 않는 소스 타입입니다: ${source.type}`);
 }
 
 /**
- * 실제 @duckdb/node-api 기반 멀티 DB 연합 실행 어댑터
+ * 실제 @duckdb/node-api 기반 멀티 DB 연합 실행 어댑터 (SSH 터널링 + 엔터프라이즈 DB 지원)
  */
 export class DuckDbFederationAdapter {
-  constructor({ catalog, vault = null, connection = null } = {}) {
+  constructor({ catalog, vault = null, connection = null, tunnelManager = null } = {}) {
     this.catalog = catalog;
     this.vault = vault;
     this.connection = connection; // 테스트 시 목(Mock) 커넥션 주입 가능
+    this.tunnelManager = tunnelManager || new SshTunnelManager();
     this.instance = null;
     this.initialized = false;
   }
@@ -132,10 +140,21 @@ export class DuckDbFederationAdapter {
       await this._exec(`SET threads=${Number(eng.threads)};`);
     }
 
-    // 1. 이기종 원천 소스 마운트 (PostgreSQL, MySQL, SQLite, Parquet/CSV)
+    // 1. 이기종 원천 소스 마운트 (SSH 터널 자동 오픈 + PostgreSQL/MySQL/SQLite/Oracle/MSSQL/Tibero/Parquet/CSV)
     for (const [alias, source] of Object.entries(this.catalog.sources || {})) {
-      const creds = source.credential_ref ? resolveCredential(source.credential_ref, this.vault) : {};
-      const stmts = buildMountStatements(alias, source, creds);
+      let effectiveSource = source;
+      if (source.ssh_tunnel) {
+        const tunnel = await this.tunnelManager.openTunnel(alias, source);
+        effectiveSource = {
+          ...source,
+          host: tunnel.localHost,
+          port: tunnel.localPort,
+        };
+      }
+      const creds = effectiveSource.credential_ref
+        ? resolveCredential(effectiveSource.credential_ref, this.vault)
+        : {};
+      const stmts = buildMountStatements(alias, effectiveSource, creds);
       for (const stmt of stmts) {
         await this._exec(stmt);
       }
@@ -175,6 +194,7 @@ export class DuckDbFederationAdapter {
   }
 
   async close() {
+    this.tunnelManager?.closeAll?.();
     if (this.connection && typeof this.connection.closeSync === "function") {
       this.connection.closeSync();
     }

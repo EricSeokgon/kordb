@@ -4,3 +4,13 @@ export {
   buildMountStatements,
   resolveCredential,
 } from "./duckdb-adapter.mjs";
+export {
+  SshTunnelManager,
+  buildSshArgs,
+  findFreeLocalPort,
+} from "./ssh-tunnel.mjs";
+export {
+  ENTERPRISE_DB_DEFAULTS,
+  isEnterpriseDbType,
+  buildEnterpriseMountStatements,
+} from "./enterprise-connectors.mjs";

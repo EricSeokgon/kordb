@@ -12,13 +12,11 @@ function parseScalar(raw) {
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
     return s.slice(1, -1);
   }
-  // Inline array: ["a", "b"]
   if (s.startsWith("[") && s.endsWith("]")) {
     const inner = s.slice(1, -1).trim();
     if (!inner) return [];
     return inner.split(",").map((item) => parseScalar(item));
   }
-  // Inline object: { type: "VARCHAR", comment: "고객 실명" }
   if (s.startsWith("{") && s.endsWith("}")) {
     const inner = s.slice(1, -1).trim();
     const obj = {};
@@ -67,7 +65,6 @@ export function parseSimpleYaml(text) {
     }
     const parent = stack[stack.length - 1].container;
 
-    // Array item
     if (trimmed.startsWith("- ")) {
       const valStr = trimmed.slice(2).trim();
       if (!Array.isArray(parent)) {
@@ -83,7 +80,6 @@ export function parseSimpleYaml(text) {
     const key = trimmed.slice(0, colonIdx).trim().replace(/^["']|["']$/g, "");
     const rest = trimmed.slice(colonIdx + 1).trim();
 
-    // Multi-line block scalar (|)
     if (rest === "|") {
       const blockLines = [];
       let blockIndent = null;
@@ -105,7 +101,6 @@ export function parseSimpleYaml(text) {
     }
 
     if (rest === "") {
-      // Peek next non-empty line to decide array vs object
       let isArray = false;
       for (let j = i + 1; j < lines.length; j++) {
         const peek = stripInlineComment(lines[j]).trim();
@@ -134,7 +129,7 @@ export async function loadYamlFile(filePath) {
 }
 
 /**
- * 제로트러스트 카탈로그 검증: 평문 비밀번호 저장 원천 차단
+ * 제로트러스트 카탈로그 검증: DB 소스 및 SSH 터널의 평문 비밀번호/개인키 저장 원천 차단
  */
 export function validateCatalogSecurity(catalog) {
   const sources = catalog?.sources || {};
@@ -148,6 +143,13 @@ export function validateCatalogSecurity(catalog) {
       throw new Error(
         `[SECURITY] 소스 '${name}'의 credential_ref 형식이 올바르지 않습니다: ${src.credential_ref}`
       );
+    }
+    if (src.ssh_tunnel && typeof src.ssh_tunnel === "object") {
+      if ("password" in src.ssh_tunnel || "passphrase" in src.ssh_tunnel || "private_key" in src.ssh_tunnel) {
+        throw new Error(
+          `[SECURITY] 소스 '${name}'의 ssh_tunnel에 평문 비밀번호/개인키를 저장할 수 없습니다. private_key_path 또는 ssh-agent를 사용하세요.`
+        );
+      }
     }
   }
   return catalog;
