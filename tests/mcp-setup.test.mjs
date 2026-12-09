@@ -27,15 +27,17 @@ test("OS별 Claude Desktop · Claude Code · Cursor 설정 경로 해석", () =>
 test("kordb setup: 기존 MCP 서버 보존 + 백업 생성 + 원클릭 등록 및 제거", () => {
   const home = makeTempHome();
   const appData = path.join(home, "AppData", "Roaming");
-  const cursorDir = path.join(home, ".cursor");
-  const claudeDir = path.join(home, ".claude");
-  const claudeDesktopDir = path.join(appData, "Claude");
-  fs.mkdirSync(cursorDir, { recursive: true });
-  fs.mkdirSync(claudeDir, { recursive: true });
-  fs.mkdirSync(claudeDesktopDir, { recursive: true });
+  const targets = getClientTargets({ homeDir: home, appData });
+
+  for (const t of targets) {
+    fs.mkdirSync(t.detectDir, { recursive: true });
+    if (t.requireExistingFileOrDir) {
+      fs.mkdirSync(t.requireExistingFileOrDir, { recursive: true });
+    }
+  }
 
   // 기존 Cursor 설정에 kordoc 서버가 이미 등록된 상태 시뮬레이션
-  const cursorCfgPath = path.join(cursorDir, "mcp.json");
+  const cursorCfgPath = targets.find((t) => t.id === "cursor").configPath;
   fs.writeFileSync(
     cursorCfgPath,
     JSON.stringify({ mcpServers: { kordoc: { command: "npx", args: ["-y", "kordoc", "mcp"] } } }, null, 2),
@@ -45,7 +47,6 @@ test("kordb setup: 기존 MCP 서버 보존 + 백업 생성 + 원클릭 등록 �
   // 1. Dry-run은 파일을 수정하지 않음
   const dry = runMcpSetup({
     cliBinPath: "packages/cli/bin/kordb.mjs",
-    platform: "win32",
     homeDir: home,
     appData,
     dryRun: true,
@@ -57,7 +58,6 @@ test("kordb setup: 기존 MCP 서버 보존 + 백업 생성 + 원클릭 등록 �
   // 2. 실제 등록 실행
   const applied = runMcpSetup({
     cliBinPath: "packages/cli/bin/kordb.mjs",
-    platform: "win32",
     homeDir: home,
     appData,
   });
@@ -73,7 +73,6 @@ test("kordb setup: 기존 MCP 서버 보존 + 백업 생성 + 원클릭 등록 �
   // 3. --remove로 kordb만 깔끔하게 제거
   const removed = runMcpSetup({
     cliBinPath: "packages/cli/bin/kordb.mjs",
-    platform: "win32",
     homeDir: home,
     appData,
     remove: true,
