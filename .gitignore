@@ -1,0 +1,7 @@
+node_modules/
+.kordb/
+*.sqlite
+*.key
+.env
+dist/
+.DS_Store

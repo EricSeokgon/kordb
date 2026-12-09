@@ -1,0 +1,6 @@
+{
+  "name": "@kordb/mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/server.mjs"
+}

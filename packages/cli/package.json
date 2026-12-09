@@ -1,0 +1,8 @@
+{
+  "name": "@kordb/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "kordb": "./bin/kordb.mjs"
+  }
+}

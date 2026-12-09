@@ -1,0 +1,40 @@
+{
+  "name": "kordb",
+  "version": "0.1.0",
+  "description": "제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "kordb": "./packages/cli/bin/kordb.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/kordb.test.mjs",
+    "demo": "node packages/cli/bin/kordb.mjs demo",
+    "mcp": "node packages/cli/bin/kordb.mjs mcp"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "database",
+    "mcp",
+    "ai",
+    "security",
+    "zero-trust",
+    "pii",
+    "masking",
+    "pseudonymization",
+    "duckdb",
+    "data-virtualization",
+    "korea"
+  ],
+  "author": "EricSeokgon",
+  "homepage": "https://github.com/EricSeokgon/kordb#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EricSeokgon/kordb.git"
+  },
+  "bugs": {
+    "url": "https://github.com/EricSeokgon/kordb/issues"
+  }
+}

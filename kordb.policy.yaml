@@ -1,0 +1,61 @@
+version: "1.0"
+default_role: ai_analyst
+
+audit:
+  enabled: true
+  storage: "./.kordb/audit.jsonl"
+  hash_chain: true
+
+roles:
+  ai_analyst:
+    mode: read_only
+    max_rows: 200
+    timeout_ms: 8000
+    allow_views:
+      - "sales.*"
+    deny_columns:
+      - "*.password_hash"
+      - "*.rrn"
+    ast_firewall:
+      block_multi_statement: true
+      block_ddl: true
+      block_dml: true
+      block_system_catalogs: true
+      block_file_io: true
+
+  dev_writer:
+    mode: read_write
+    max_rows: 500
+    allow_views:
+      - "sales.*"
+    deny_columns:
+      - "*.password_hash"
+    require_where_clause: true
+    require_dry_run: true
+    require_human_approval: true
+    ast_firewall:
+      block_multi_statement: true
+      block_ddl: true
+      block_dml: false
+      block_system_catalogs: true
+      block_file_io: true
+
+privacy:
+  detokenize_allowed_clients:
+    - "local_gui"
+  session_hmac_rotation: "1h"
+  rules:
+    rrn:
+      action: "mask"
+      pattern: "keep_first_6"
+    phone_kr:
+      action: "mask"
+      pattern: "keep_last_4"
+    person_name:
+      action: "pseudonymize"
+      prefix: "PERSON_"
+    email:
+      action: "pseudonymize"
+      prefix: "EMAIL_"
+    account_kr:
+      action: "drop"
