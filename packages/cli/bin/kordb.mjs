@@ -2,7 +2,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AuditLogger, TicketStore, DEFAULT_CATALOG, DEFAULT_POLICY } from "../../core/src/index.mjs";
-import { KorDbEngine } from "../../federation/src/index.mjs";
+import { KorDbEngine, generateValidatedSqlWithOllama } from "../../federation/src/index.mjs";
 import { startStdioMcpServer } from "../../mcp/src/server.mjs";
 import { runMcpSetup } from "../../mcp/src/setup.mjs";
 import { startUiServer } from "../../ui-server/src/server.mjs";
@@ -33,13 +33,30 @@ function parseSetupFlags(argv) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("0.6.0");
+    console.log("1.0.0");
   } else if (cmd === "ui") {
     const portIdx = args.indexOf("--port");
     const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4310;
     const { url } = await startUiServer({ engine, auditLogger, port });
     console.log(`kordb 로컬 제로트러스트 워크벤치 실행 중: ${url}`);
-    console.log("보안 바인딩: 127.0.0.1 전용 · 256-bit 세션 CSRF 토큰 + MCP 실시간 SSE 승인 브리지 활성 (종료: Ctrl+C)");
+    console.log("보안 바인딩: 127.0.0.1 전용 · 256-bit 세션 CSRF 토큰 + MCP 실시간 SSE 승인 브리지 + 로컬 Ollama NL2SQL 활성");
+  } else if (cmd === "ask") {
+    const execute = args.includes("--execute");
+    const modelIdx = args.indexOf("--model");
+    const model = modelIdx !== -1 && args[modelIdx + 1] ? args[modelIdx + 1] : undefined;
+    const questionParts = args.filter((a, idx) => a !== "--execute" && a !== "--model" && idx !== modelIdx + 1);
+    const question = questionParts.join(" ").trim();
+    const generated = await generateValidatedSqlWithOllama({ engine, question, model });
+    const out = {
+      model: generated.model,
+      sql: generated.sql,
+      boundedSql: generated.boundedSql,
+      cost_guard: generated.costGuard,
+    };
+    if (execute) {
+      out.result = engine.query({ sql: generated.sql, actor: "ollama_local_cli" });
+    }
+    console.log(JSON.stringify(out, null, 2));
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else if (cmd === "mcp") {
@@ -72,7 +89,7 @@ try {
     console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
     console.log(auditLogger.verify());
   } else {
-    console.log("Usage: kordb <ui [--port 4310]|init|secret <set|list|rm|check>|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
+    console.log("Usage: kordb <ui [--port 4310]|ask \"<질문>\" [--execute]|init|secret <set|list|rm|check>|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
   }
 } catch (err) {
   console.error(err.message);

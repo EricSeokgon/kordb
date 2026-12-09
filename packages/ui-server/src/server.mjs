@@ -3,6 +3,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { generateValidatedSqlWithOllama } from "../../federation/src/ollama-nl2sql.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_HTML_PATH = path.resolve(__dirname, "../../../apps/desktop/public/index.html");
@@ -70,11 +71,14 @@ function detokenizeRowsForLocalGui(engine, rows) {
 
 /**
  * 127.0.0.1 전용 제로트러스트 로컬 워크벤치 HTTP + SSE 서버
- * - 부팅 시 1회성 256-bit 세션 토큰 발급 (CSRF 방어)
- * - 모든 /api/* 요청은 X-Kordb-Token(또는 SSE ?token=) 검증 및 localhost Origin 검증 필수
- * - /api/events SSE 스트림으로 외부 MCP 에이전트의 쓰기 승인 요청을 실시간 푸시
  */
-export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PATH, watchIntervalMs = 250 } = {}) {
+export function createUiServer({
+  engine,
+  auditLogger,
+  htmlPath = DEFAULT_HTML_PATH,
+  watchIntervalMs = 250,
+  ollamaFetchFn = globalThis.fetch,
+} = {}) {
   const sessionToken = crypto.randomBytes(24).toString("hex");
   const sseClients = new Set();
 
@@ -168,6 +172,29 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
         });
       }
 
+      // POST /api/nl2sql (로컬 Ollama 오프라인 NL2SQL + AST/RBAC/비용 사전 검증)
+      if (req.method === "POST" && pathname === "/api/nl2sql") {
+        const { question, role, model, ollamaUrl } = await readJsonBody(req);
+        const generated = await generateValidatedSqlWithOllama({
+          engine,
+          question,
+          role,
+          model,
+          ollamaUrl,
+          fetchFn: ollamaFetchFn,
+        });
+        return sendJson(res, 200, {
+          model: generated.model,
+          sql: generated.sql,
+          boundedSql: generated.boundedSql,
+          cost_guard: {
+            score: generated.costGuard.score,
+            risk_level: generated.costGuard.riskLevel,
+            warnings: generated.costGuard.warnings,
+          },
+        });
+      }
+
       // GET /api/tickets
       if (req.method === "GET" && pathname === "/api/tickets") {
         return sendJson(res, 200, { tickets: engine.listTickets() });
@@ -230,8 +257,21 @@ export function createUiServer({ engine, auditLogger, htmlPath = DEFAULT_HTML_PA
   return { server, sessionToken, broadcastTickets };
 }
 
-export function startUiServer({ engine, auditLogger, port = 4310, htmlPath = DEFAULT_HTML_PATH, watchIntervalMs = 250 } = {}) {
-  const { server, sessionToken, broadcastTickets } = createUiServer({ engine, auditLogger, htmlPath, watchIntervalMs });
+export function startUiServer({
+  engine,
+  auditLogger,
+  port = 4310,
+  htmlPath = DEFAULT_HTML_PATH,
+  watchIntervalMs = 250,
+  ollamaFetchFn = globalThis.fetch,
+} = {}) {
+  const { server, sessionToken, broadcastTickets } = createUiServer({
+    engine,
+    auditLogger,
+    htmlPath,
+    watchIntervalMs,
+    ollamaFetchFn,
+  });
   return new Promise((resolve, reject) => {
     server.on("error", reject);
     server.listen(port, "127.0.0.1", () => {

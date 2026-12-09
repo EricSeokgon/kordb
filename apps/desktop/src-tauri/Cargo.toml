@@ -1,6 +1,6 @@
 [package]
 name = "kordb-desktop"
-version = "0.6.0"
+version = "1.0.0"
 description = "kordb — Zero-Trust AI-Native Multi-DB Workbench (Tauri v2)"
 authors = ["EricSeokgon"]
 license = "MIT"

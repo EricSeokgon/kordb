@@ -14,3 +14,9 @@ export {
   isEnterpriseDbType,
   buildEnterpriseMountStatements,
 } from "./enterprise-connectors.mjs";
+export {
+  assertLoopbackEndpoint,
+  buildSafeSchemaPrompt,
+  extractSqlFromLlmOutput,
+  generateValidatedSqlWithOllama,
+} from "./ollama-nl2sql.mjs";

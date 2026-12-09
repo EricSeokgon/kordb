@@ -37,6 +37,10 @@
     </aside>
 
     <section class="lg:col-span-6 p-3 flex flex-col gap-3">
+      <div class="flex gap-1.5">
+        <input id="nl-input" type="text" placeholder="로컬 Ollama(127.0.0.1)에게 한국어로 SQL 질문하기 (예: 고객별 주문 금액 보여줘)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+        <button id="nl-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap">로컬 AI SQL 생성</button>
+      </div>
       <div class="flex flex-wrap gap-1.5 text-xs">
         <button data-sql="SELECT order_id, customer_name, phone, email, amount, memo FROM sales.customer_orders_v" class="preset px-2 py-1 rounded bg-slate-800 text-cyan-300">통합 조회</button>
         <button data-sql="SELECT * FROM sales.customer_orders_v; DROP TABLE users;" class="preset px-2 py-1 rounded bg-slate-800 text-rose-300">인젝션 테스트</button>
@@ -161,10 +165,11 @@
         await loadAudit();
         return;
       }
+      const costInfo = data.cost_guard ? ` · 비용점수 ${data.cost_guard.score}(${data.cost_guard.risk_level})` : "";
       if (data.injection_warnings && data.injection_warnings.length > 0) {
-        showBanner("warn", `간접 프롬프트 인젝션 경고 (${data.injection_warnings.length}건) — 비신뢰 경계(${data.boundary})로 격리됨`);
+        showBanner("warn", `간접 프롬프트 인젝션 경고 (${data.injection_warnings.length}건) — 비신뢰 경계(${data.boundary})로 격리됨${costInfo}`);
       } else {
-        showBanner("ok", `조회 성공: ${data.row_count}건 (마스킹 컬럼: ${(data.masked_columns || []).join(", ") || "없음"})`);
+        showBanner("ok", `조회 성공: ${data.row_count}건 (마스킹 컬럼: ${(data.masked_columns || []).join(", ") || "없음"})${costInfo}`);
       }
       const rows = data.rows || [];
       if (!rows.length) {
@@ -179,6 +184,23 @@
         `;
       }
       await loadAudit();
+    }
+
+    async function generateNl2Sql() {
+      const question = document.getElementById("nl-input").value.trim();
+      if (!question) return;
+      const role = document.getElementById("role-select").value;
+      showBanner("ok", "로컬 Ollama(127.0.0.1)에서 안전한 SQL 생성 중...");
+      const { ok, data } = await api("/api/nl2sql", {
+        method: "POST",
+        body: JSON.stringify({ question, role }),
+      });
+      if (!ok) {
+        showBanner("error", `[${data.error}] ${data.message}`);
+        return;
+      }
+      document.getElementById("sql-input").value = data.sql;
+      showBanner("ok", `로컬 AI(${data.model}) SQL 생성·보안검증 완료 (비용점수 ${data.cost_guard.score})`);
     }
 
     async function proposeWrite() {
@@ -236,6 +258,7 @@
     }
 
     document.getElementById("run-btn").addEventListener("click", runQuery);
+    document.getElementById("nl-btn").addEventListener("click", generateNl2Sql);
     document.getElementById("propose-btn").addEventListener("click", proposeWrite);
     document.getElementById("role-select").addEventListener("change", loadCatalog);
     document.getElementById("unmask-btn").addEventListener("click", () => {
