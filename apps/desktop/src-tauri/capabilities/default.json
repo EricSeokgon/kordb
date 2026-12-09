@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least-privilege capability for kordb zero-trust desktop workbench",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

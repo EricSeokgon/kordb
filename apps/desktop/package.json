@@ -1,0 +1,14 @@
+{
+  "name": "@ericseokgon/kordb-desktop",
+  "version": "0.6.0",
+  "private": true,
+  "description": "kordb Tauri v2 네이티브 데스크톱 워크벤치 (Windows · macOS · Linux)",
+  "scripts": {
+    "dev:ui": "node ../../packages/cli/bin/kordb.mjs ui --port 4310",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}
