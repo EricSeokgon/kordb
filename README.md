@@ -2,6 +2,15 @@
 
 **제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진**
 
+[[https://img.shields.io/npm/v/@ericseokgon/kordb?color=3186ff]](https://www.npmjs.com/package/@ericseokgon/kordb)
+[[https://img.shields.io/npm/dm/@ericseokgon/kordb?color=22c55e]](https://www.npmjs.com/package/@ericseokgon/kordb)
+[[https://img.shields.io/github/v/release/EricSeokgon/kordb?label=release]](https://github.com/EricSeokgon/kordb/releases)
+[[https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml/badge.svg]](https://github.com/EricSeokgon/kordb/actions/workflows/ci.yml)
+[[https://img.shields.io/github/stars/EricSeokgon/kordb?style=flat]](https://github.com/EricSeokgon/kordb/stargazers)
+[[https://img.shields.io/github/license/EricSeokgon/kordb?color=4caf50]](./LICENSE)
+
+[English](./README-EN.md) · [Docker 크로스 DB 예제](./examples/federated-docker/README.md) · [보안 정책](./SECURITY.md) · [기여 가이드](./CONTRIBUTING.md)
+
 AI 에이전트(Claude Code, Cursor, Codex 등)가 사내 데이터베이스를 안전하게 읽고, 사람의 승인을 거쳐 쓸 수 있게 합니다. PostgreSQL, MySQL, SQLite, Oracle 및 로컬 Parquet·CSV·Excel 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하고, AI로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·가명처리**를 거칩니다.
 
 > **상태:** 초기 기획 및 Phase 1 MVP 개발 중 (MIT License)
