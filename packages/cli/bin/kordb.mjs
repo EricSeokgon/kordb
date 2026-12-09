@@ -10,6 +10,7 @@ import { runSecretCommand } from "../src/secret-cmd.mjs";
 import { runInitCommand } from "../src/init-cmd.mjs";
 import { runDoctorCommand } from "../src/doctor-cmd.mjs";
 import { runExportCommand } from "../src/export-cmd.mjs";
+import { runComplianceCommand } from "../src/compliance-cmd.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const baseDir = process.env.KORDB_CWD ? path.resolve(process.env.KORDB_CWD) : process.cwd();
@@ -35,7 +36,7 @@ function parseSetupFlags(argv) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.1.0");
+    console.log("1.2.0");
   } else if (cmd === "doctor") {
     const checkOllama = args.includes("--ollama");
     const report = await runDoctorCommand({ baseDir, auditLogger, checkOllama });
@@ -43,6 +44,14 @@ try {
   } else if (cmd === "export") {
     const report = runExportCommand(engine, args);
     console.log(JSON.stringify(report, null, 2));
+  } else if (cmd === "compliance") {
+    const report = runComplianceCommand(args, {
+      auditLogger,
+      ticketStore,
+      policy: DEFAULT_POLICY,
+      catalog: DEFAULT_CATALOG,
+    });
+    console.log(report.status === "WRITTEN" ? JSON.stringify(report, null, 2) : report.markdown);
   } else if (cmd === "ui") {
     const portIdx = args.indexOf("--port");
     const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4310;
@@ -98,7 +107,7 @@ try {
     console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
     console.log(auditLogger.verify());
   } else {
-    console.log("Usage: kordb <doctor|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
+    console.log("Usage: kordb <doctor|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
   }
 } catch (err) {
   console.error(err.message);
