@@ -26,8 +26,10 @@ jobs:
         working-directory: examples/federated-docker
         run: docker compose up -d --wait --wait-timeout 120
 
-      - name: Install @duckdb/node-api for live federation
-        run: npm install --no-save @duckdb/node-api
+      - name: Install @duckdb/node-api and verify native binding
+        run: |
+          npm install --no-save --include=optional @duckdb/node-api@latest
+          node --input-type=module -e "const d = await import('@duckdb/node-api'); console.log('DuckDB loaded:', Object.keys(d).slice(0, 5));"
 
       - name: Run live cross-DB federation & PII masking verification
         run: node examples/federated-docker/verify-live.mjs --live

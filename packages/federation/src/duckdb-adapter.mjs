@@ -123,9 +123,9 @@ export class DuckDbFederationAdapter {
       let duckdb;
       try {
         duckdb = await import("@duckdb/node-api");
-      } catch {
+      } catch (err) {
         throw new Error(
-          "@duckdb/node-api 패키지가 설치되어 있지 않습니다. 실제 멀티 DB 연결을 위해 `npm install @duckdb/node-api`를 실행하세요."
+          `@duckdb/node-api 패키지를 로드할 수 없습니다(${err.message}). 실제 멀티 DB 연결을 위해 \`npm install @duckdb/node-api\`를 실행하세요.`
         );
       }
       this.instance = await duckdb.DuckDBInstance.create(":memory:");

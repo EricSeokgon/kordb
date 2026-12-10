@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.9.1 (2026-12-10)
+- **Docker E2E DuckDB 네이티브 바인딩 설치 보강**: `docker-e2e.yml`에서 `--include=optional @duckdb/node-api@latest`로 리눅스 네이티브 바인딩을 명시적으로 설치·검증하고, `DuckDbFederationAdapter`에서 로드 실패 원인을 함께 출력하도록 개선
+
 ## v1.9.0 (2026-12-10)
 - **PostgreSQL Docker 초기화 오류 수정**: PostgreSQL 예약 접두어(`pg_`) 충돌로 `initdb`가 실패하던 계정명을 `pg_ro` → `kordb_pg_ro`로 수정해 GitHub Actions Docker 크로스 DB 라이브 E2E 정상화
 - **공식 MCP Registry 등록 & 오픈소스 런칭 키트 (`docs/LAUNCH_GUIDE.md`)**: 공식 MCP Registry 퍼블리시 체크리스트, 30초 데모 녹화 시나리오, GeekNews·Show HN·Reddit용 한/영 런칭 포스트 템플릿 추가
