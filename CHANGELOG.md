@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.8.1 (2026-12-10)
+- **Docker 크로스 DB E2E 안정화**: `docker-e2e.yml`에 `docker compose up -d --wait --wait-timeout 120` 및 실패 시 컨테이너 로그 자동 덤프를 추가하고, PostgreSQL 헬스체크를 TCP 기준(`-h 127.0.0.1`)·포트 대기 시간을 60초로 보강
+
 ## v1.8.0 (2026-12-10)
 - **Docker 크로스 DB 실전 검증기 (`examples/federated-docker/verify-live.mjs`)**: PostgreSQL(5433) + MySQL(3307) + CSV 3중 연합 쿼리, `SecretVault` 연동, 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지를 원클릭 검증하는 `npm run test:docker-dry` · `npm run test:docker-live` 추가
 - **GitHub Actions Docker 실전 E2E 워크플로우 (`.github/workflows/docker-e2e.yml`)**: Ubuntu CI에서 실제 PostgreSQL 16 + MySQL 8.4 컨테이너를 기동해 DuckDB 크로스 DB 연합 쿼리와 PII 보호를 자동 검증 (53개 자동화 테스트 통과)

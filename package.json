@@ -1,6 +1,6 @@
 {
   "name": "@ericseokgon/kordb",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진",
   "type": "module",
   "license": "MIT",

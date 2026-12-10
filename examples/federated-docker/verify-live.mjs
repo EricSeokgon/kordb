@@ -101,8 +101,8 @@ export async function runDockerFederationVerification({
   }
 
   // Live Docker mode
-  const pgReady = pgOpen || (await waitForPort("127.0.0.1", 5433, 20, 1000));
-  const mysqlReady = mysqlOpen || (await waitForPort("127.0.0.1", 3307, 25, 1000));
+  const pgReady = pgOpen || (await waitForPort("127.0.0.1", 5433, 60, 1000));
+  const mysqlReady = mysqlOpen || (await waitForPort("127.0.0.1", 3307, 60, 1000));
   if (!pgReady || !mysqlReady) {
     throw new Error(
       `Docker DB 컨테이너가 준비되지 않았습니다 (PG 5433=${pgReady}, MySQL 3307=${mysqlReady}). 'cd examples/federated-docker && docker compose up -d'를 먼저 실행하세요.`

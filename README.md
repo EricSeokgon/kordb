@@ -16,15 +16,14 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.8.0 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.8.1 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.8.0 (2026-12-10)
-- **Docker 크로스 DB 실전 검증기 (`examples/federated-docker/verify-live.mjs`)**: PostgreSQL(5433) + MySQL(3307) + CSV 3중 연합 쿼리, `SecretVault` 연동, 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지를 원클릭 검증하는 `npm run test:docker-dry` · `npm run test:docker-live` 추가
-- **GitHub Actions Docker 실전 E2E 워크플로우 (`.github/workflows/docker-e2e.yml`)**: Ubuntu CI에서 실제 PostgreSQL 16 + MySQL 8.4 컨테이너를 기동해 DuckDB 크로스 DB 연합 쿼리와 PII 보호를 자동 검증 (53개 자동화 테스트 통과)
+### v1.8.1 (2026-12-10)
+- **Docker 크로스 DB E2E 안정화**: `docker-e2e.yml`에 `docker compose up -d --wait --wait-timeout 120` 및 실패 시 컨테이너 로그 자동 덤프를 추가하고, PostgreSQL 헬스체크를 TCP 기준(`-h 127.0.0.1`)·포트 대기 시간을 60초로 보강
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
