@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           registry-url: "https://registry.npmjs.org"
 
-      - name: Verify git tag matches package.json & server.json version
+      - name: Verify git tag, package.json, server.json, and README sync
         run: |
           TAG_VER="${GITHUB_REF_NAME#v}"
           PKG_VER="$(node -p "require('./package.json').version")"
@@ -33,7 +33,8 @@ jobs:
             echo "Version mismatch: tag=$TAG_VER package.json=$PKG_VER server.json=$SRV_VER"
             exit 1
           fi
-          echo "Version verified: $TAG_VER"
+          npm run release:check
+          echo "Version & README verified: $TAG_VER"
 
       - name: Run full test suite, demo, and doctor check
         run: |
