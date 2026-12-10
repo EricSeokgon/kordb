@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.9.0 (2026-12-10)
+- **PostgreSQL Docker 초기화 오류 수정**: PostgreSQL 예약 접두어(`pg_`) 충돌로 `initdb`가 실패하던 계정명을 `pg_ro` → `kordb_pg_ro`로 수정해 GitHub Actions Docker 크로스 DB 라이브 E2E 정상화
+- **공식 MCP Registry 등록 & 오픈소스 런칭 키트 (`docs/LAUNCH_GUIDE.md`)**: 공식 MCP Registry 퍼블리시 체크리스트, 30초 데모 녹화 시나리오, GeekNews·Show HN·Reddit용 한/영 런칭 포스트 템플릿 추가
+
 ## v1.8.1 (2026-12-10)
 - **Docker 크로스 DB E2E 안정화**: `docker-e2e.yml`에 `docker compose up -d --wait --wait-timeout 120` 및 실패 시 컨테이너 로그 자동 덤프를 추가하고, PostgreSQL 헬스체크를 TCP 기준(`-h 127.0.0.1`)·포트 대기 시간을 60초로 보강
 

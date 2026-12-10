@@ -4,14 +4,14 @@ services:
     container_name: kordb_demo_pg
     environment:
       POSTGRES_DB: service_prod
-      POSTGRES_USER: pg_ro
+      POSTGRES_USER: kordb_pg_ro
       POSTGRES_PASSWORD: ${KORDB_PG_PASSWORD:-kordb_demo_pg_pw}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - ./init/postgres_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pg_ro -d service_prod"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kordb_pg_ro -d service_prod"]
       interval: 3s
       timeout: 5s
       retries: 20

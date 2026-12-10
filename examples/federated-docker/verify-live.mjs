@@ -60,7 +60,7 @@ export async function runDockerFederationVerification({
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kordb-docker-verify-"));
   const vault = new SecretVault(path.join(tmpDir, "vault.enc"), "kordb-docker-verify-ephemeral-key");
-  vault.setSecret("demo_pg_ro", JSON.stringify({ user: "pg_ro", password: pgPassword }));
+  vault.setSecret("demo_pg_ro", JSON.stringify({ user: "kordb_pg_ro", password: pgPassword }));
   vault.setSecret("demo_mysql_ro", JSON.stringify({ user: "my_ro", password: mysqlPassword }));
 
   const auditLogger = new AuditLogger(path.join(tmpDir, "audit.jsonl"));

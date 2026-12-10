@@ -11,12 +11,12 @@
   <a href="https://github.com/EricSeokgon/kordb/blob/main/LICENSE"><img src="https://img.shields.io/github/license/EricSeokgon/kordb?label=license&color=4caf50" alt="license"></a>
 </p>
 
-[한국어](./README.md) · [Docker Cross-DB Example](./examples/federated-docker/README.md) · [Tauri Desktop App](./apps/desktop/README.md) · [Changelog](./CHANGELOG.md) · [Security Policy](./SECURITY.md)
+[한국어](./README.md) · [Docker Cross-DB Example](./examples/federated-docker/README.md) · [Tauri Desktop App](./apps/desktop/README.md) · [Changelog](./CHANGELOG.md) · [Launch & MCP Registry Guide](./docs/LAUNCH_GUIDE.md) · [Security Policy](./SECURITY.md)
 
 `kordb` lets AI agents (Claude Code, Cursor, Claude Desktop, and local Ollama) safely query heterogeneous enterprise databases and propose writes with **real-time human-in-the-loop approval**. It federates PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero, and local Parquet/CSV files into unified DuckDB virtual views while applying **local PII masking, deterministic HMAC pseudonymization, hardened SQL AST defense, and tamper-evident SHA-256 audit logging**.
 
 <!-- VERSION_STATUS_START -->
-> **Status:** v1.8.1 Release (MIT License · Zero-Dependency Core · 53 Automated Security & Integration Tests Passing)
+> **Status:** v1.9.0 Release (MIT License · Zero-Dependency Core · 53 Automated Security & Integration Tests Passing)
 <!-- VERSION_STATUS_END -->
 
 ## Key Capabilities

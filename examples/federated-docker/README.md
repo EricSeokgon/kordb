@@ -20,7 +20,7 @@ PostgreSQL(주문) + MySQL(고객) + 로컬 CSV(부서 목표)를 한 번에 띄
 
 3. **로컬 암호화 볼트 등록 후 `kordb ui`에서 직접 체험 (평문 저장 없음)**
    ```bash
-   node packages/cli/bin/kordb.mjs secret set demo_pg_ro --user pg_ro
+   node packages/cli/bin/kordb.mjs secret set demo_pg_ro --user kordb_pg_ro
    node packages/cli/bin/kordb.mjs secret set demo_mysql_ro --user my_ro
    ```
    *(기본 비밀번호: PG `kordb_demo_pg_pw`, MySQL `kordb_demo_my_pw`)*

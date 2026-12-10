@@ -11,19 +11,20 @@
   <a href="https://github.com/EricSeokgon/kordb/blob/main/LICENSE"><img src="https://img.shields.io/github/license/EricSeokgon/kordb?label=license&color=4caf50" alt="license"></a>
 </p>
 
-[English](./README-EN.md) · [Docker 크로스 DB 예제](./examples/federated-docker/README.md) · [Tauri 데스크톱 앱](./apps/desktop/README.md) · [변경 이력](./CHANGELOG.md) · [보안 정책](./SECURITY.md)
+[English](./README-EN.md) · [Docker 크로스 DB 예제](./examples/federated-docker/README.md) · [Tauri 데스크톱 앱](./apps/desktop/README.md) · [변경 이력](./CHANGELOG.md) · [런칭 & MCP 등록 가이드](./docs/LAUNCH_GUIDE.md) · [보안 정책](./SECURITY.md)
 
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.8.1 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.9.0 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.8.1 (2026-12-10)
-- **Docker 크로스 DB E2E 안정화**: `docker-e2e.yml`에 `docker compose up -d --wait --wait-timeout 120` 및 실패 시 컨테이너 로그 자동 덤프를 추가하고, PostgreSQL 헬스체크를 TCP 기준(`-h 127.0.0.1`)·포트 대기 시간을 60초로 보강
+### v1.9.0 (2026-12-10)
+- **PostgreSQL Docker 초기화 오류 수정**: PostgreSQL 예약 접두어(`pg_`) 충돌로 `initdb`가 실패하던 계정명을 `pg_ro` → `kordb_pg_ro`로 수정해 GitHub Actions Docker 크로스 DB 라이브 E2E 정상화
+- **공식 MCP Registry 등록 & 오픈소스 런칭 키트 (`docs/LAUNCH_GUIDE.md`)**: 공식 MCP Registry 퍼블리시 체크리스트, 30초 데모 녹화 시나리오, GeekNews·Show HN·Reddit용 한/영 런칭 포스트 템플릿 추가
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
