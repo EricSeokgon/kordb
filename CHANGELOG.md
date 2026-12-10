@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.0 (2026-12-10)
+- **감사 로그 실시간 분석 CLI (`kordb audit tail|search|stats`)**: 해시 체인 무결성 검증(`verify`)에 더해 최근 로그 조회(`tail`), 상태·액터·역할별 필터 검색(`search`), 차단 사유·마스킹 컬럼 통계 집계(`stats`) 추가
+- **한국형 PII 마스킹 사전 시뮬레이터 (`kordb pii-test`)**: 운영 DB 연결 전 샘플 텍스트로 10종 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지 결과를 메모리 내에서 즉시 검증
+- **MCP `prompts` 프로토콜 완성 (`prompts/list` · `prompts/get`)**: `tools`·`resources`에 이어 제로트러스트 분석·쓰기 제안·보안 점검 프롬프트 템플릿 3종을 제공해 MCP 3대 표준 스펙 완성 (50개 자동화 테스트 통과)
+
 ## v1.5.0 (2026-12-10)
 - **AI 폭주 방지 속도 제한 & 서킷 브레이커 (`QueryRateLimiter`)**: 액터별 분당 쿼리 수 제한(`RATE_LIMIT_EXCEEDED`)과 연속 보안 정책 위반 시 임시 차단 서킷 브레이커(`CIRCUIT_BREAKER_OPEN`)를 `KorDbEngine`·`SecurityAlerter`에 통합
 - **MCP `resources` 프로토콜 & `kordb_explain_cost` 도구 추가**: `resources/list`·`resources/read`(`kordb://catalog/<view>`)로 금지 컬럼이 제외된 스키마 컨텍스트를 직접 제공하고, 데이터 조회 없이 AST·RBAC·비용 가드레일을 사전 검증하는 `kordb_explain_cost` MCP 도구 및 `kordb explain "<SQL>"` CLI 추가

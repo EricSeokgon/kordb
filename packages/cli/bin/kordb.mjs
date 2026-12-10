@@ -20,6 +20,8 @@ import { runExportCommand } from "../src/export-cmd.mjs";
 import { runComplianceCommand } from "../src/compliance-cmd.mjs";
 import { runPolicyCheckCommand } from "../src/policy-check-cmd.mjs";
 import { startInteractiveShell } from "../src/shell-cmd.mjs";
+import { runAuditCommand } from "../src/audit-cmd.mjs";
+import { runPiiTestCommand } from "../src/pii-test-cmd.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const baseDir = process.env.KORDB_CWD ? path.resolve(process.env.KORDB_CWD) : process.cwd();
@@ -46,7 +48,7 @@ function getFlagValue(argv, flag, fallback = undefined) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.5.0");
+    console.log("1.6.0");
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else {
@@ -68,6 +70,8 @@ try {
       const report = runPolicyCheckCommand(engine, args);
       console.log(JSON.stringify(report, null, 2));
       if (!report.allPassed) process.exitCode = 1;
+    } else if (cmd === "pii-test") {
+      console.log(JSON.stringify(runPiiTestCommand(args, { policy }), null, 2));
     } else if (cmd === "export") {
       const report = runExportCommand(engine, args);
       console.log(JSON.stringify(report, null, 2));
@@ -136,8 +140,8 @@ try {
       console.log(JSON.stringify(engine.listCatalog(role), null, 2));
     } else if (cmd === "query") {
       console.log(JSON.stringify(engine.query({ sql: args.join(" "), actor: "cli_user" }), null, 2));
-    } else if (cmd === "audit" && args[0] === "verify") {
-      console.log(JSON.stringify(auditLogger.verify(), null, 2));
+    } else if (cmd === "audit") {
+      console.log(JSON.stringify(runAuditCommand(args, { auditLogger }), null, 2));
     } else if (cmd === "demo") {
       console.log("=== [1] 가상 카탈로그 목록 (ai_analyst) ===");
       console.log(engine.listCatalog("ai_analyst"));
@@ -150,7 +154,7 @@ try {
       console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
       console.log(auditLogger.verify());
     } else {
-      console.log("Usage: kordb <shell|describe <view>|explain <SQL>|doctor|policy-check|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
+      console.log("Usage: kordb <shell|describe <view>|explain <SQL>|pii-test <text>|audit <verify|tail|search|stats>|doctor|policy-check|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|mcp|--version>");
     }
   }
 } catch (err) {

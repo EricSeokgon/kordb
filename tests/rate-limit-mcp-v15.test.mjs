@@ -70,7 +70,7 @@ test("MCP v1.5.0: kordb_explain_cost 도구 및 resources/list · resources/read
   const engine = new KorDbEngine({ catalog: DEFAULT_CATALOG, policy: DEFAULT_POLICY });
 
   const init = handleMcpRequest(engine, { jsonrpc: "2.0", id: 1, method: "initialize" });
-  assert.equal(init.result.serverInfo.version, "1.5.0");
+  assert.equal(init.result.serverInfo.version, JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8")).version);
   assert.ok(init.result.capabilities.resources);
 
   const tools = handleMcpRequest(engine, { jsonrpc: "2.0", id: 2, method: "tools/list" });

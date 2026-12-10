@@ -16,16 +16,16 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.5.0 정식 릴리스 (MIT License · Zero-Dependency Core · 46개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.6.0 정식 릴리스 (MIT License · Zero-Dependency Core · 50개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.5.0 (2026-12-10)
-- **AI 폭주 방지 속도 제한 & 서킷 브레이커 (`QueryRateLimiter`)**: 액터별 분당 쿼리 수 제한(`RATE_LIMIT_EXCEEDED`)과 연속 보안 정책 위반 시 임시 차단 서킷 브레이커(`CIRCUIT_BREAKER_OPEN`)를 `KorDbEngine`·`SecurityAlerter`에 통합
-- **MCP `resources` 프로토콜 & `kordb_explain_cost` 도구 추가**: `resources/list`·`resources/read`(`kordb://catalog/<view>`)로 금지 컬럼이 제외된 스키마 컨텍스트를 직접 제공하고, 데이터 조회 없이 AST·RBAC·비용 가드레일을 사전 검증하는 `kordb_explain_cost` MCP 도구 및 `kordb explain "<SQL>"` CLI 추가
-- **릴리스 자동 동기화 확장**: `npm run release:sync`가 MCP `serverInfo.version`까지 포함해 모든 매니페스트와 `README.md` 최신 릴리스 노트를 일괄 갱신 (46개 자동화 테스트 통과)
+### v1.6.0 (2026-12-10)
+- **감사 로그 실시간 분석 CLI (`kordb audit tail|search|stats`)**: 해시 체인 무결성 검증(`verify`)에 더해 최근 로그 조회(`tail`), 상태·액터·역할별 필터 검색(`search`), 차단 사유·마스킹 컬럼 통계 집계(`stats`) 추가
+- **한국형 PII 마스킹 사전 시뮬레이터 (`kordb pii-test`)**: 운영 DB 연결 전 샘플 텍스트로 10종 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지 결과를 메모리 내에서 즉시 검증
+- **MCP `prompts` 프로토콜 완성 (`prompts/list` · `prompts/get`)**: `tools`·`resources`에 이어 제로트러스트 분석·쓰기 제안·보안 점검 프롬프트 템플릿 3종을 제공해 MCP 3대 표준 스펙 완성 (50개 자동화 테스트 통과)
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
@@ -80,11 +80,12 @@ npx -y @ericseokgon/kordb ask "최근 고객별 주문 금액 보여줘" --execu
 - `kordb secret <set|list|check|rm>` — 셸 히스토리에 평문을 남기지 않는 숨김 입력 기반 암호화 볼트 관리
 - `kordb setup [--project] [--dry-run] [--remove]` — AI 에이전트 MCP 설정 자동 등록(기존 서버 보존 + `.kordb.bak` 백업)
 - `kordb ui [--port 4310]` — `127.0.0.1` 전용 실시간 SQL 워크벤치 + MCP 승인함 서버 실행
-- `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_explain_cost`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status` + `kordb://catalog/<view>` MCP Resources)
+- `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_explain_cost`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status` + `kordb://catalog/<view>` MCP Resources + `prompts/list`·`prompts/get`)
 - `kordb ask "<질문>" [--execute] [--model qwen2.5-coder:7b]` — 오프라인 로컬 Ollama NL2SQL + AST/RBAC/비용 3중 검증
 - `kordb export "<SQL>" --format csv|json --out <파일>` — PII 마스킹 및 CSV 수식 인젝션 방어가 적용된 안전 데이터 내보내기
 - `kordb compliance [--out report.md]` — ISMS-P / 개인정보보호법 감사 제출용 Markdown 컴플라이언스 리포트 생성
-- `kordb audit verify` — `.kordb/audit.jsonl` SHA-256 해시 체인 변조 여부 검증
+- `kordb pii-test "<텍스트>"` — 한국형 10종 PII 마스킹 및 간접 프롬프트 인젝션 탐지 사전 시뮬레이션
+- `kordb audit <verify|tail|search|stats>` — `.kordb/audit.jsonl` SHA-256 해시 체인 검증, 최근 로그 조회, 상태·액터 검색 및 차단 통계 집계
 
 ## 릴리스 자동 동기화
 
