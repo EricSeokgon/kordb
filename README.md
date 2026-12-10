@@ -16,14 +16,16 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.9.1 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
+> **상태:** v2.0.0 정식 릴리스 (MIT License · Zero-Dependency Core · 56개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.9.1 (2026-12-10)
-- **Docker E2E DuckDB 네이티브 바인딩 설치 보강**: `docker-e2e.yml`에서 `--include=optional @duckdb/node-api@latest`로 리눅스 네이티브 바인딩을 명시적으로 설치·검증하고, `DuckDbFederationAdapter`에서 로드 실패 원인을 함께 출력하도록 개선
+### v2.0.0 (2026-12-10)
+- **엔터프라이즈 환경별 보안 정책 프로필 (`strict_prod` · `staging_analyst` · `dev_sandbox`)**: `--profile` 또는 `KORDB_PROFILE`로 환경별 최소 권한을 단조 강화 적용하는 `PolicyProfileManager` 및 `kordb profiles` CLI 추가
+- **PII 안전 쿼리 캐시 (`SafeQueryCache`)**: 역할(role) 단위로 격리된 TTL 캐시에 마스킹·래핑 완료 결과만 저장하고, Human-in-the-Loop 쓰기 승인 커밋 시 즉시 무효화하여 반복 AI 분석 속도 향상
+- **제로트러스트 로컬 성능 벤치마크 (`kordb benchmark`)**: SQL AST 방화벽, 한국형 10종 PII 마스킹, 안전 쿼리 캐시 지연 시간(ms)을 자체 측정하는 CLI 추가 (56개 자동화 테스트 통과)
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
@@ -82,6 +84,8 @@ npx -y @ericseokgon/kordb ask "최근 고객별 주문 금액 보여줘" --execu
 - `kordb ask "<질문>" [--execute] [--model qwen2.5-coder:7b]` — 오프라인 로컬 Ollama NL2SQL + AST/RBAC/비용 3중 검증
 - `kordb export "<SQL>" --format csv|json --out <파일>` — PII 마스킹 및 CSV 수식 인젝션 방어가 적용된 안전 데이터 내보내기
 - `kordb compliance [--out report.md]` — ISMS-P / 개인정보보호법 감사 제출용 Markdown 컴플라이언스 리포트 생성
+- `kordb profiles` — 엔터프라이즈 환경별 보안 정책 프로필(`strict_prod`, `staging_analyst`, `dev_sandbox`) 조회 (`--profile` 옵션 지원)
+- `kordb benchmark [--iterations 200]` — AST 방화벽·한국형 PII 마스킹·안전 쿼리 캐시 지연 시간 벤치마크
 - `kordb pii-test "<텍스트>"` — 한국형 10종 PII 마스킹 및 간접 프롬프트 인젝션 탐지 사전 시뮬레이션
 - `kordb audit <verify|tail|search|stats>` — `.kordb/audit.jsonl` SHA-256 해시 체인 검증, 최근 로그 조회, 상태·액터 검색 및 차단 통계 집계
 

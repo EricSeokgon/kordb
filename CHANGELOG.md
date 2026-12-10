@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.0.0 (2026-12-10)
+- **엔터프라이즈 환경별 보안 정책 프로필 (`strict_prod` · `staging_analyst` · `dev_sandbox`)**: `--profile` 또는 `KORDB_PROFILE`로 환경별 최소 권한을 단조 강화 적용하는 `PolicyProfileManager` 및 `kordb profiles` CLI 추가
+- **PII 안전 쿼리 캐시 (`SafeQueryCache`)**: 역할(role) 단위로 격리된 TTL 캐시에 마스킹·래핑 완료 결과만 저장하고, Human-in-the-Loop 쓰기 승인 커밋 시 즉시 무효화하여 반복 AI 분석 속도 향상
+- **제로트러스트 로컬 성능 벤치마크 (`kordb benchmark`)**: SQL AST 방화벽, 한국형 10종 PII 마스킹, 안전 쿼리 캐시 지연 시간(ms)을 자체 측정하는 CLI 추가 (56개 자동화 테스트 통과)
+
 ## v1.9.1 (2026-12-10)
 - **Docker E2E DuckDB 네이티브 바인딩 설치 보강**: `docker-e2e.yml`에서 `--include=optional @duckdb/node-api@latest`로 리눅스 네이티브 바인딩을 명시적으로 설치·검증하고, `DuckDbFederationAdapter`에서 로드 실패 원인을 함께 출력하도록 개선
 

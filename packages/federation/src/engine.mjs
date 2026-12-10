@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { SafeQueryCache } from "./query-cache.mjs";
 import {
   analyzeAndValidateSql,
   assertRbacPermissions,
@@ -53,13 +54,14 @@ function buildFederatedViewRows() {
  * 기본 환경에서는 내장 인메모리 연합 뷰로 즉시 동작합니다.
  */
 export class KorDbEngine {
-  constructor({ catalog, policy, auditLogger, ticketStore = null, alerter = null, rateLimiter = null }) {
+  constructor({ catalog, policy, auditLogger, ticketStore = null, alerter = null, rateLimiter = null, queryCache = null }) {
     this.catalog = catalog;
     this.policy = policy;
     this.auditLogger = auditLogger;
     this.ticketStore = ticketStore;
     this.alerter = alerter;
     this.rateLimiter = rateLimiter || new QueryRateLimiter(policy.rate_limit || {});
+    this.queryCache = queryCache || new SafeQueryCache(policy.query_cache || {});
     this.privacy = new PrivacyFilter(policy.privacy);
     this.pendingTickets = new Map();
     this.viewRows = {
@@ -153,6 +155,21 @@ export class KorDbEngine {
       assertRbacPermissions(analysis, rolePolicy);
       const costGuard = evaluateQueryCost(analysis, rolePolicy.cost_guard);
 
+      const cached = this.queryCache?.get(rolePolicy.name, sql);
+      if (cached) {
+        this.rateLimiter?.recordSuccess(actor);
+        this.auditLogger?.record({
+          actor,
+          role: rolePolicy.name,
+          action: "QUERY",
+          sql,
+          status: "ALLOWED",
+          rowCount: cached.row_count,
+          maskedColumns: cached.masked_columns,
+        });
+        return { ...cached, cache_hit: true };
+      }
+
       const targetView = analysis.referencedViews[0];
       const baseRows = this.viewRows[targetView] || [];
       const colMeta = this.catalog.virtual_views[targetView]?.columns || {};
@@ -187,14 +204,17 @@ export class KorDbEngine {
         maskedColumns: sanitized.maskedColumns,
       });
 
-      return {
+      const responsePayload = {
         ...wrapAsUntrustedData(sanitized),
         cost_guard: {
           score: costGuard.score,
           risk_level: costGuard.riskLevel,
           warnings: costGuard.warnings,
         },
+        cache_hit: false,
       };
+      this.queryCache?.set(rolePolicy.name, sql, responsePayload);
+      return responsePayload;
     } catch (err) {
       if (err.code !== "CIRCUIT_BREAKER_OPEN" && err.code !== "RATE_LIMIT_EXCEEDED") {
         this.rateLimiter?.recordBlock(actor, rolePolicy.rate_limit);
@@ -275,6 +295,7 @@ export class KorDbEngine {
     };
     this.pendingTickets.set(ticketId, updated);
     this.ticketStore?.upsert(updated);
+    this.queryCache?.invalidateAll();
     this.auditLogger?.record({
       actor: approver,
       role: updated.role,

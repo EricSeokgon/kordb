@@ -1,4 +1,5 @@
 export { KorDbEngine } from "./engine.mjs";
+export { SafeQueryCache } from "./query-cache.mjs";
 export {
   DuckDbFederationAdapter,
   buildMountStatements,

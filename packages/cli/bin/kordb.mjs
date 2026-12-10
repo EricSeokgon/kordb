@@ -22,6 +22,8 @@ import { runPolicyCheckCommand } from "../src/policy-check-cmd.mjs";
 import { startInteractiveShell } from "../src/shell-cmd.mjs";
 import { runAuditCommand } from "../src/audit-cmd.mjs";
 import { runPiiTestCommand } from "../src/pii-test-cmd.mjs";
+import { runBenchmarkCommand } from "../src/benchmark-cmd.mjs";
+import { applyPolicyProfile, listPolicyProfiles } from "../../security/src/index.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const baseDir = process.env.KORDB_CWD ? path.resolve(process.env.KORDB_CWD) : process.cwd();
@@ -48,21 +50,27 @@ function getFlagValue(argv, flag, fallback = undefined) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.9.1");
+    console.log("2.0.0");
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else {
-    const { catalog, policy } = await resolveRuntimeConfigs({
+    const { catalog, policy: basePolicy } = await resolveRuntimeConfigs({
       baseDir,
       defaultCatalog: DEFAULT_CATALOG,
       defaultPolicy: DEFAULT_POLICY,
     });
+    const profileName = getFlagValue(args, "--profile", process.env.KORDB_PROFILE || null);
+    const policy = profileName ? applyPolicyProfile(basePolicy, profileName) : basePolicy;
     const auditLogger = new AuditLogger(path.join(baseDir, ".kordb", "audit.jsonl"));
     const ticketStore = new TicketStore(path.join(baseDir, ".kordb", "tickets.json"));
     const alerter = new SecurityAlerter();
     const engine = new KorDbEngine({ catalog, policy, auditLogger, ticketStore, alerter });
 
-    if (cmd === "doctor") {
+    if (cmd === "profiles") {
+      console.log(JSON.stringify(listPolicyProfiles(), null, 2));
+    } else if (cmd === "benchmark") {
+      console.log(JSON.stringify(runBenchmarkCommand(engine, args), null, 2));
+    } else if (cmd === "doctor") {
       const checkOllama = args.includes("--ollama");
       const report = await runDoctorCommand({ baseDir, auditLogger, checkOllama });
       console.log(JSON.stringify(report, null, 2));
