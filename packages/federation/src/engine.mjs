@@ -46,16 +46,26 @@ function buildFederatedViewRows() {
  * 기본 환경에서는 내장 인메모리 연합 뷰로 즉시 동작합니다.
  */
 export class KorDbEngine {
-  constructor({ catalog, policy, auditLogger, ticketStore = null }) {
+  constructor({ catalog, policy, auditLogger, ticketStore = null, alerter = null }) {
     this.catalog = catalog;
     this.policy = policy;
     this.auditLogger = auditLogger;
     this.ticketStore = ticketStore;
+    this.alerter = alerter;
     this.privacy = new PrivacyFilter(policy.privacy);
     this.pendingTickets = new Map();
     this.viewRows = {
       "sales.customer_orders_v": buildFederatedViewRows(),
     };
+  }
+
+  _emitAlert(event) {
+    if (!this.alerter || typeof this.alerter.notify !== "function") return;
+    try {
+      Promise.resolve(this.alerter.notify(event)).catch(() => {});
+    } catch {
+      // 알림 전송 실패가 쿼리/승인 엔진을 중단시키지 않도록 격리
+    }
   }
 
   _getRolePolicy(roleName) {
@@ -145,14 +155,16 @@ export class KorDbEngine {
         },
       };
     } catch (err) {
-      this.auditLogger?.record({
+      const blockedEvent = {
         actor,
         role: rolePolicy.name,
         action: "QUERY",
         sql,
         status: "BLOCKED",
         reason: err.code || err.message,
-      });
+      };
+      this.auditLogger?.record(blockedEvent);
+      this._emitAlert(blockedEvent);
       throw err;
     }
   }
@@ -195,14 +207,16 @@ export class KorDbEngine {
     };
     this.pendingTickets.set(ticketId, ticket);
     this.ticketStore?.upsert(ticket);
-    this.auditLogger?.record({
+    const proposeEvent = {
       actor,
       role: rolePolicy.name,
       action: "PROPOSE_WRITE",
       sql,
       status: "PENDING_APPROVAL",
       rowCount: 1,
-    });
+    };
+    this.auditLogger?.record(proposeEvent);
+    this._emitAlert(proposeEvent);
     return ticket;
   }
 

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 
 /**
  * 경량 내장 YAML 파서 (외부 yaml 패키지 미설치 시에도 kordb.catalog.yaml / kordb.policy.yaml 로드)
@@ -162,4 +163,59 @@ export async function loadKorDbConfigs({
   const catalog = validateCatalogSecurity(await loadYamlFile(catalogPath));
   const policy = await loadYamlFile(policyPath);
   return { catalog, policy };
+}
+
+/**
+ * 런타임 자동 설정 로더
+ * - 작업 디렉토리(또는 KORDB_CATALOG / KORDB_POLICY 환경변수)의 YAML이 존재하면 자동 로드 및 제로트러스트 보안 검증
+ * - 파일이 없으면 내장 기본값(DEFAULT_CATALOG / DEFAULT_POLICY)으로 안전하게 폴백
+ */
+export async function resolveRuntimeConfigs({
+  baseDir = process.cwd(),
+  catalogPath = process.env.KORDB_CATALOG || null,
+  policyPath = process.env.KORDB_POLICY || null,
+  defaultCatalog,
+  defaultPolicy,
+} = {}) {
+  const resolvedCatalogPath = catalogPath
+    ? path.resolve(baseDir, catalogPath)
+    : path.join(baseDir, "kordb.catalog.yaml");
+  const resolvedPolicyPath = policyPath
+    ? path.resolve(baseDir, policyPath)
+    : path.join(baseDir, "kordb.policy.yaml");
+
+  let catalog = defaultCatalog;
+  let catalogSource = "default";
+  if (fs.existsSync(resolvedCatalogPath)) {
+    const parsed = validateCatalogSecurity(await loadYamlFile(resolvedCatalogPath));
+    catalog = {
+      ...defaultCatalog,
+      ...parsed,
+      virtual_views: parsed?.virtual_views && Object.keys(parsed.virtual_views).length > 0
+        ? parsed.virtual_views
+        : defaultCatalog?.virtual_views,
+    };
+    catalogSource = resolvedCatalogPath;
+  }
+
+  let policy = defaultPolicy;
+  let policySource = "default";
+  if (fs.existsSync(resolvedPolicyPath)) {
+    const parsed = await loadYamlFile(resolvedPolicyPath);
+    policy = {
+      ...defaultPolicy,
+      ...parsed,
+      roles: parsed?.roles && Object.keys(parsed.roles).length > 0
+        ? parsed.roles
+        : defaultPolicy?.roles,
+      privacy: parsed?.privacy || defaultPolicy?.privacy,
+    };
+    policySource = resolvedPolicyPath;
+  }
+
+  return {
+    catalog,
+    policy,
+    loadedFrom: { catalog: catalogSource, policy: policySource },
+  };
 }

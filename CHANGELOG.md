@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.0 (2026-12-10)
+- **런타임 YAML 자동 로더 (`resolveRuntimeConfigs`)**: CLI 시작 시 작업 디렉토리(`kordb.catalog.yaml`·`kordb.policy.yaml` 또는 `KORDB_CATALOG`·`KORDB_POLICY`)를 자동 로드하고 평문 자격증명·SSH 비밀키를 원천 차단
+- **대화형 제로트러스트 SQL 셸 (`kordb shell`) & 스키마 조회 (`kordb describe`)**: `.catalog`, `.describe`, `.role`, `.tickets`, `.audit` 및 PII 마스킹·AST 방화벽이 적용된 로컬 SQL REPL 추가
+- **`SecurityAlerter` 엔진 실시간 연동**: `KorDbEngine`에서 고위험 SQL 차단 및 `PROPOSE_WRITE` 쓰기 제안 시 오프라인 모드를 존중하는 비동기 웹훅 알림 자동 발송 (42개 자동화 테스트 통과)
+
 ## v1.3.0 (2026-12-10)
 - **보안 정책 회귀 진단 (`kordb policy-check`)**: 다중 문장·DDL·CTE DML 우회·`WHERE` PII 사이드채널·`CROSS JOIN`·파일 I/O 차단 여부를 자동 검증하는 CI/CD 게이트 CLI 추가
 - **오프라인 존중 보안 알림기 (`SecurityAlerter`)**: `KORDB_OFFLINE=1`에서는 외부 전송을 원천 차단하고, 온라인 모드에서만 PII 마스킹 후 Slack/Teams/SIEM 웹훅으로 고위험 이벤트 전송

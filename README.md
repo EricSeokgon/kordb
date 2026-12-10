@@ -15,7 +15,7 @@
 
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
-> **상태:** v1.3.0 정식 릴리스 (MIT License · Zero-Dependency Core · 38개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.4.0 정식 릴리스 (MIT License · Zero-Dependency Core · 42개 자동화 보안/통합 테스트 통과)
 
 ## 핵심 기능
 
@@ -26,7 +26,7 @@ AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사�
 | **한국형 PII 보호 (10종)** | 주민등록번호, 휴대폰, 신용카드, 사업자등록번호, 법인등록번호, 여권번호, 운전면허번호, 은행 계좌번호 마스킹 + 세션 HMAC 일관 가명처리 |
 | **멀티 DB 데이터 가상화** | DuckDB 인프로세스 연합 쿼리 (PostgreSQL · MySQL · SQLite · Parquet/CSV · Oracle · MSSQL · Tibero + 제로트러스트 SSH 터널링) |
 | **실시간 Human-in-the-Loop** | MCP `kordb_propose_write` → `.kordb/tickets.json` + SSE(`/api/events`)로 `kordb ui`에 실시간 승인 카드 푸시, SHA-256 해시 체인 감사 로그 |
-| **운영 진단 & 컴플라이언스** | `kordb doctor` 일괄 진단, `kordb policy-check` 보안 회귀 테스트, CSV 수식 인젝션 방어 `kordb export`, ISMS-P 대응 `kordb compliance`, 오프라인 존중 `SecurityAlerter` |
+| **운영 진단 & 대화형 셸** | `kordb shell` 대화형 SQL REPL, `kordb describe` 스키마 조회, `kordb.catalog.yaml`·`policy.yaml` 자동 로드, `doctor`·`policy-check`·`export`·`compliance`·실시간 `SecurityAlerter` |
 | **에어갭 로컬 AI & 데스크톱** | `127.0.0.1` 전용 로컬 Ollama NL2SQL(`kordb ask`, `/api/nl2sql`) 및 Tauri v2 네이티브 데스크톱 앱(`apps/desktop`) |
 
 ## 빠른 시작
