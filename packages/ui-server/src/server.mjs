@@ -4,6 +4,8 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateValidatedSqlWithOllama } from "../../federation/src/ollama-nl2sql.mjs";
+import { runAuditCommand } from "../../cli/src/audit-cmd.mjs";
+import { runPiiTestCommand } from "../../cli/src/pii-test-cmd.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_HTML_PATH = path.resolve(__dirname, "../../../apps/desktop/public/index.html");
@@ -172,6 +174,20 @@ export function createUiServer({
         });
       }
 
+      // POST /api/explain (데이터 조회 없이 AST 방화벽·RBAC·비용 사전 검증)
+      if (req.method === "POST" && pathname === "/api/explain") {
+        const { sql, role } = await readJsonBody(req);
+        const report = engine.explainCost({ sql, role });
+        return sendJson(res, 200, report);
+      }
+
+      // POST /api/pii-test (한국형 PII 마스킹 및 간접 프롬프트 인젝션 실시간 시뮬레이터)
+      if (req.method === "POST" && pathname === "/api/pii-test") {
+        const { text } = await readJsonBody(req);
+        const result = runPiiTestCommand([String(text || "")], { policy: engine.policy });
+        return sendJson(res, 200, result);
+      }
+
       // POST /api/nl2sql (로컬 Ollama 오프라인 NL2SQL + AST/RBAC/비용 사전 검증)
       if (req.method === "POST" && pathname === "/api/nl2sql") {
         const { question, role, model, ollamaUrl } = await readJsonBody(req);
@@ -230,6 +246,33 @@ export function createUiServer({
           verification: auditLogger ? auditLogger.verify() : { valid: true, totalEntries: 0 },
           entries: readAuditEntries(auditLogger),
         });
+      }
+
+      // GET /api/audit/stats (감사 로그 통계 대시보드)
+      if (req.method === "GET" && pathname === "/api/audit/stats") {
+        const stats = auditLogger
+          ? runAuditCommand(["stats"], { auditLogger })
+          : { integrity: { valid: true, totalEntries: 0 }, totalEntries: 0, byStatus: {}, byAction: {}, byActor: {}, blockReasons: {}, totalMaskedColumns: 0 };
+        return sendJson(res, 200, stats);
+      }
+
+      // GET /api/audit/search (상태·액터·역할별 감사 로그 필터 검색)
+      if (req.method === "GET" && pathname === "/api/audit/search") {
+        const searchArgs = ["search"];
+        for (const [param, flag] of [
+          ["status", "--status"],
+          ["actor", "--actor"],
+          ["role", "--role"],
+          ["action", "--action"],
+          ["limit", "--limit"],
+        ]) {
+          const val = urlObj.searchParams.get(param);
+          if (val) searchArgs.push(flag, val);
+        }
+        const result = auditLogger
+          ? runAuditCommand(searchArgs, { auditLogger })
+          : { matched: 0, filters: {}, entries: [] };
+        return sendJson(res, 200, { ...result, entries: [...result.entries].reverse() });
       }
 
       // POST /api/audit/verify

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7.0 (2026-12-10)
+- **`kordb ui` 감사 로그 통계 대시보드 & 실시간 필터**: `GET /api/audit/stats`·`GET /api/audit/search` API와 워크벤치 우측 허용/차단/PII 마스킹 KPI 카드 및 상태 필터 드롭다운 추가
+- **`kordb ui` 한국형 PII 마스킹 시뮬레이터**: `POST /api/pii-test` API 및 브라우저 내 실시간 PII 마스킹·간접 프롬프트 인젝션 테스트 패널 추가
+- **`kordb ui` SQL 사전 검증 버튼 (`POST /api/explain`)**: 실제 쿼리 실행 전 AST 방화벽·RBAC·비용 가드레일 통과 여부와 위험도를 원클릭 시뮬레이션 (51개 자동화 테스트 통과)
+
 ## v1.6.0 (2026-12-10)
 - **감사 로그 실시간 분석 CLI (`kordb audit tail|search|stats`)**: 해시 체인 무결성 검증(`verify`)에 더해 최근 로그 조회(`tail`), 상태·액터·역할별 필터 검색(`search`), 차단 사유·마스킹 컬럼 통계 집계(`stats`) 추가
 - **한국형 PII 마스킹 사전 시뮬레이터 (`kordb pii-test`)**: 운영 DB 연결 전 샘플 텍스트로 10종 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지 결과를 메모리 내에서 즉시 검증

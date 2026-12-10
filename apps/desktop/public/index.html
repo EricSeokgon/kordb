@@ -49,6 +49,7 @@
       </div>
       <textarea id="sql-input" rows="4" class="mono w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-xs text-cyan-100">SELECT order_id, customer_name, phone, email, amount, memo FROM sales.customer_orders_v</textarea>
       <div class="flex justify-end gap-2">
+        <button id="explain-btn" type="button" class="text-xs px-3 py-1.5 rounded bg-slate-800 text-slate-200 border border-slate-700">사전 검증 (Explain)</button>
         <button id="propose-btn" type="button" class="text-xs px-3 py-1.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">쓰기 제안 (Dry-Run)</button>
         <button id="run-btn" type="button" class="text-xs font-semibold px-3.5 py-1.5 rounded bg-cyan-500 text-slate-950">실행 (SELECT)</button>
       </div>
@@ -67,7 +68,21 @@
           <button id="verify-btn" type="button" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">무결성 검증</button>
         </div>
         <div id="audit-status" class="text-[11px] text-emerald-400 mb-2"></div>
+        <div id="audit-stats" class="grid grid-cols-3 gap-1.5 mb-2 text-center text-[11px]"></div>
+        <div class="flex items-center gap-1.5 mb-2">
+          <select id="audit-filter" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+            <option value="">전체 상태</option>
+            <option value="ALLOWED">ALLOWED만</option>
+            <option value="BLOCKED">BLOCKED만</option>
+          </select>
+        </div>
         <div id="audit-list" class="space-y-1.5 text-[11px]"></div>
+      </div>
+      <div class="pt-3 border-t border-slate-800">
+        <h2 class="text-xs font-semibold uppercase text-cyan-300 mb-2">한국형 PII 마스킹 시뮬레이터</h2>
+        <textarea id="pii-input" rows="2" placeholder="예: 900101-1234567 010-1234-5678 사업자 123-45-67890" class="mono w-full bg-slate-950 border border-slate-700 rounded p-2 text-[11px] text-slate-100 mb-1.5"></textarea>
+        <button id="pii-test-btn" type="button" class="w-full text-xs py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 mb-2">PII 마스킹 테스트</button>
+        <div id="pii-output" class="hidden p-2 rounded bg-slate-950 border border-slate-800 text-[11px] mono text-slate-200 whitespace-pre-wrap"></div>
       </div>
     </aside>
   </main>
@@ -291,7 +306,65 @@
       }
     });
 
-    loadCatalog().then(() => { runQuery(); loadTickets(); connectEventBridge(); });
+    
+    async function explainSql() {
+      const sql = document.getElementById("sql-input").value;
+      const role = document.getElementById("role-select").value;
+      const { data } = await api("/api/explain", { method: "POST", body: JSON.stringify({ sql, role }) });
+      if (!data.allowed) {
+        showBanner("error", `[사전 검증 차단 · ${data.code || "BLOCKED"}] ${data.reason}`);
+      } else {
+        showBanner("ok", `[사전 검증 통과] ${data.statement_type} · 위험도 ${data.cost_guard?.risk_level || "LOW"} (점수 ${data.cost_guard?.score ?? 0})`);
+      }
+    }
+
+    async function loadAuditDashboard() {
+      const filterStatus = document.getElementById("audit-filter")?.value || "";
+      const [statsRes, listRes] = await Promise.all([
+        api("/api/audit/stats"),
+        filterStatus ? api(`/api/audit/search?status=${encodeURIComponent(filterStatus)}`) : api("/api/audit"),
+      ]);
+      const statsEl = document.getElementById("audit-stats");
+      if (statsEl && statsRes.ok) {
+        const s = statsRes.data;
+        statsEl.innerHTML = `
+          <div class="p-1.5 rounded bg-slate-950 border border-slate-800"><div class="text-slate-400">허용</div><div class="font-bold text-emerald-400">${s.byStatus?.ALLOWED || 0}</div></div>
+          <div class="p-1.5 rounded bg-slate-950 border border-slate-800"><div class="text-slate-400">차단</div><div class="font-bold text-rose-400">${s.byStatus?.BLOCKED || 0}</div></div>
+          <div class="p-1.5 rounded bg-slate-950 border border-slate-800"><div class="text-slate-400">PII 마스킹</div><div class="font-bold text-cyan-300">${s.totalMaskedColumns || 0}</div></div>
+        `;
+      }
+      if (filterStatus && listRes.ok) {
+        const listEl = document.getElementById("audit-list");
+        listEl.innerHTML = (listRes.data.entries || []).slice(0, 15).map((e) => `
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="flex justify-between"><span class="font-semibold ${e.status === "BLOCKED" ? "text-rose-400" : "text-emerald-400"}">${escapeHtml(e.status)}</span><span class="text-slate-500">${escapeHtml(e.action)}</span></div>
+            <div class="text-slate-400 truncate">${escapeHtml(e.reason || e.actor)}</div>
+          </div>
+        `).join("") || '<div class="text-slate-500">일치하는 로그가 없습니다.</div>';
+      }
+    }
+
+    async function runPiiTest() {
+      const text = document.getElementById("pii-input").value.trim();
+      const outEl = document.getElementById("pii-output");
+      if (!text) return;
+      const { ok, data } = await api("/api/pii-test", { method: "POST", body: JSON.stringify({ text }) });
+      outEl.classList.remove("hidden");
+      if (!ok) {
+        outEl.textContent = `[오류] ${data.message}`;
+        return;
+      }
+      const types = (data.detected_pii_types || []).join(", ") || "없음";
+      const inj = (data.injection_warnings || []).length;
+      outEl.textContent = `탐지 PII: ${types}\n인젝션 경고: ${inj}건\n결과: ${data.masked_text}`;
+    }
+
+    document.getElementById("explain-btn").addEventListener("click", explainSql);
+    document.getElementById("pii-test-btn").addEventListener("click", runPiiTest);
+    document.getElementById("audit-filter").addEventListener("change", () => { loadAudit().then(loadAuditDashboard); });
+    document.getElementById("verify-btn").addEventListener("click", () => { loadAudit().then(loadAuditDashboard); });
+
+    loadCatalog().then(() => { runQuery().then(loadAuditDashboard); loadTickets(); connectEventBridge(); });
   </script>
 </body>
 </html>

@@ -48,7 +48,7 @@ function getFlagValue(argv, flag, fallback = undefined) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.6.0");
+    console.log("1.7.0");
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else {

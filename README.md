@@ -16,16 +16,16 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.6.0 정식 릴리스 (MIT License · Zero-Dependency Core · 50개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.7.0 정식 릴리스 (MIT License · Zero-Dependency Core · 51개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.6.0 (2026-12-10)
-- **감사 로그 실시간 분석 CLI (`kordb audit tail|search|stats`)**: 해시 체인 무결성 검증(`verify`)에 더해 최근 로그 조회(`tail`), 상태·액터·역할별 필터 검색(`search`), 차단 사유·마스킹 컬럼 통계 집계(`stats`) 추가
-- **한국형 PII 마스킹 사전 시뮬레이터 (`kordb pii-test`)**: 운영 DB 연결 전 샘플 텍스트로 10종 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지 결과를 메모리 내에서 즉시 검증
-- **MCP `prompts` 프로토콜 완성 (`prompts/list` · `prompts/get`)**: `tools`·`resources`에 이어 제로트러스트 분석·쓰기 제안·보안 점검 프롬프트 템플릿 3종을 제공해 MCP 3대 표준 스펙 완성 (50개 자동화 테스트 통과)
+### v1.7.0 (2026-12-10)
+- **`kordb ui` 감사 로그 통계 대시보드 & 실시간 필터**: `GET /api/audit/stats`·`GET /api/audit/search` API와 워크벤치 우측 허용/차단/PII 마스킹 KPI 카드 및 상태 필터 드롭다운 추가
+- **`kordb ui` 한국형 PII 마스킹 시뮬레이터**: `POST /api/pii-test` API 및 브라우저 내 실시간 PII 마스킹·간접 프롬프트 인젝션 테스트 패널 추가
+- **`kordb ui` SQL 사전 검증 버튼 (`POST /api/explain`)**: 실제 쿼리 실행 전 AST 방화벽·RBAC·비용 가드레일 통과 여부와 위험도를 원클릭 시뮬레이션 (51개 자동화 테스트 통과)
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
@@ -79,7 +79,7 @@ npx -y @ericseokgon/kordb ask "최근 고객별 주문 금액 보여줘" --execu
 - `kordb policy-check [--role ai_analyst]` — 다중 문장·DDL·CTE DML·`WHERE` PII 사이드채널·`CROSS JOIN`·파일 I/O 차단 회귀 검증
 - `kordb secret <set|list|check|rm>` — 셸 히스토리에 평문을 남기지 않는 숨김 입력 기반 암호화 볼트 관리
 - `kordb setup [--project] [--dry-run] [--remove]` — AI 에이전트 MCP 설정 자동 등록(기존 서버 보존 + `.kordb.bak` 백업)
-- `kordb ui [--port 4310]` — `127.0.0.1` 전용 실시간 SQL 워크벤치 + MCP 승인함 서버 실행
+- `kordb ui [--port 4310]` — `127.0.0.1` 전용 실시간 SQL 워크벤치 + MCP 승인함 + 감사 대시보드·PII 시뮬레이터·Explain 사전 검증 UI 실행
 - `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_explain_cost`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status` + `kordb://catalog/<view>` MCP Resources + `prompts/list`·`prompts/get`)
 - `kordb ask "<질문>" [--execute] [--model qwen2.5-coder:7b]` — 오프라인 로컬 Ollama NL2SQL + AST/RBAC/비용 3중 검증
 - `kordb export "<SQL>" --format csv|json --out <파일>` — PII 마스킹 및 CSV 수식 인젝션 방어가 적용된 안전 데이터 내보내기
