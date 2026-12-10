@@ -1,5 +1,12 @@
 import crypto from "node:crypto";
-import { analyzeAndValidateSql, assertRbacPermissions, evaluateQueryCost, PrivacyFilter, wrapAsUntrustedData } from "../../security/src/index.mjs";
+import {
+  analyzeAndValidateSql,
+  assertRbacPermissions,
+  evaluateQueryCost,
+  QueryRateLimiter,
+  PrivacyFilter,
+  wrapAsUntrustedData,
+} from "../../security/src/index.mjs";
 
 // 제로 의존성 데모/테스트용 이기종 멀티 DB 샘플 데이터 (MySQL ERP + Postgres 주문 + Parquet 목표)
 const DEMO_SOURCES = {
@@ -46,12 +53,13 @@ function buildFederatedViewRows() {
  * 기본 환경에서는 내장 인메모리 연합 뷰로 즉시 동작합니다.
  */
 export class KorDbEngine {
-  constructor({ catalog, policy, auditLogger, ticketStore = null, alerter = null }) {
+  constructor({ catalog, policy, auditLogger, ticketStore = null, alerter = null, rateLimiter = null }) {
     this.catalog = catalog;
     this.policy = policy;
     this.auditLogger = auditLogger;
     this.ticketStore = ticketStore;
     this.alerter = alerter;
+    this.rateLimiter = rateLimiter || new QueryRateLimiter(policy.rate_limit || {});
     this.privacy = new PrivacyFilter(policy.privacy);
     this.pendingTickets = new Map();
     this.viewRows = {
@@ -106,9 +114,41 @@ export class KorDbEngine {
     return { view: viewName, description: meta.description, columns: visibleColumns };
   }
 
+  /**
+   * 실제 데이터를 조회하지 않고 AST 방화벽 · RBAC · 비용 가드레일만 사전 시뮬레이션(Dry-run)합니다.
+   */
+  explainCost({ sql, role }) {
+    const rolePolicy = this._getRolePolicy(role);
+    try {
+      const analysis = analyzeAndValidateSql(sql, rolePolicy);
+      assertRbacPermissions(analysis, rolePolicy);
+      const costGuard = evaluateQueryCost(analysis, rolePolicy.cost_guard);
+      return {
+        allowed: true,
+        role: rolePolicy.name,
+        statement_type: analysis.statementType,
+        referenced_views: analysis.referencedViews,
+        selected_columns: analysis.selectedColumns,
+        cost_guard: {
+          score: costGuard.score,
+          risk_level: costGuard.riskLevel,
+          warnings: costGuard.warnings,
+        },
+      };
+    } catch (err) {
+      return {
+        allowed: false,
+        role: rolePolicy.name,
+        code: err.code || "SECURITY_VIOLATION",
+        reason: err.message,
+      };
+    }
+  }
+
   query({ sql, role, actor = "mcp_agent" }) {
     const rolePolicy = this._getRolePolicy(role);
     try {
+      this.rateLimiter?.check(actor, rolePolicy.rate_limit);
       const analysis = analyzeAndValidateSql(sql, rolePolicy);
       assertRbacPermissions(analysis, rolePolicy);
       const costGuard = evaluateQueryCost(analysis, rolePolicy.cost_guard);
@@ -136,6 +176,7 @@ export class KorDbEngine {
       });
 
       const sanitized = this.privacy.sanitizeRows(projected, colMeta);
+      this.rateLimiter?.recordSuccess(actor);
       this.auditLogger?.record({
         actor,
         role: rolePolicy.name,
@@ -155,6 +196,9 @@ export class KorDbEngine {
         },
       };
     } catch (err) {
+      if (err.code !== "CIRCUIT_BREAKER_OPEN" && err.code !== "RATE_LIMIT_EXCEEDED") {
+        this.rateLimiter?.recordBlock(actor, rolePolicy.rate_limit);
+      }
       const blockedEvent = {
         actor,
         role: rolePolicy.name,

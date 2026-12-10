@@ -7,6 +7,8 @@ const HIGH_SEVERITY_REASONS = new Set([
   "SYSTEM_CATALOG_BLOCKED",
   "FILE_IO_BLOCKED",
   "QUERY_COST_EXCEEDED",
+  "RATE_LIMIT_EXCEEDED",
+  "CIRCUIT_BREAKER_OPEN",
 ]);
 
 function redactAlertText(str) {

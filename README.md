@@ -16,16 +16,16 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.4.0 정식 릴리스 (MIT License · Zero-Dependency Core · 42개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.5.0 정식 릴리스 (MIT License · Zero-Dependency Core · 46개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.4.0 (2026-12-10)
-- **런타임 YAML 자동 로더 (`resolveRuntimeConfigs`)**: CLI 시작 시 작업 디렉토리(`kordb.catalog.yaml`·`kordb.policy.yaml` 또는 `KORDB_CATALOG`·`KORDB_POLICY`)를 자동 로드하고 평문 자격증명·SSH 비밀키를 원천 차단
-- **대화형 제로트러스트 SQL 셸 (`kordb shell`) & 스키마 조회 (`kordb describe`)**: `.catalog`, `.describe`, `.role`, `.tickets`, `.audit` 및 PII 마스킹·AST 방화벽이 적용된 로컬 SQL REPL 추가
-- **`SecurityAlerter` 엔진 실시간 연동**: `KorDbEngine`에서 고위험 SQL 차단 및 `PROPOSE_WRITE` 쓰기 제안 시 오프라인 모드를 존중하는 비동기 웹훅 알림 자동 발송 (42개 자동화 테스트 통과)
+### v1.5.0 (2026-12-10)
+- **AI 폭주 방지 속도 제한 & 서킷 브레이커 (`QueryRateLimiter`)**: 액터별 분당 쿼리 수 제한(`RATE_LIMIT_EXCEEDED`)과 연속 보안 정책 위반 시 임시 차단 서킷 브레이커(`CIRCUIT_BREAKER_OPEN`)를 `KorDbEngine`·`SecurityAlerter`에 통합
+- **MCP `resources` 프로토콜 & `kordb_explain_cost` 도구 추가**: `resources/list`·`resources/read`(`kordb://catalog/<view>`)로 금지 컬럼이 제외된 스키마 컨텍스트를 직접 제공하고, 데이터 조회 없이 AST·RBAC·비용 가드레일을 사전 검증하는 `kordb_explain_cost` MCP 도구 및 `kordb explain "<SQL>"` CLI 추가
+- **릴리스 자동 동기화 확장**: `npm run release:sync`가 MCP `serverInfo.version`까지 포함해 모든 매니페스트와 `README.md` 최신 릴리스 노트를 일괄 갱신 (46개 자동화 테스트 통과)
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
@@ -73,13 +73,14 @@ npx -y @ericseokgon/kordb ask "최근 고객별 주문 금액 보여줘" --execu
 
 - `kordb init [--force]` — 제로트러스트 기본 `kordb.catalog.yaml`, `kordb.policy.yaml`, `.gitignore` 생성
 - `kordb shell [--role ai_analyst]` — `.catalog`, `.describe`, `.role`, `.tickets`, `.audit` 및 PII 마스킹 SQL 실행을 지원하는 대화형 REPL
+- `kordb explain "<SQL>" [--role ai_analyst]` — 데이터 조회 없이 SQL AST 방화벽·RBAC·비용 가드레일 통과 여부 사전 시뮬레이션(Dry-run)
 - `kordb describe <view> [--role ai_analyst]` — 역할 기준 금지 컬럼(`deny_columns`)이 자동 제외된 가상 뷰 스키마 조회
 - `kordb doctor [--ollama]` — Node 런타임·카탈로그 보안·감사 로그 해시 체인·드라이버·SSH·Ollama 상태 일괄 진단
 - `kordb policy-check [--role ai_analyst]` — 다중 문장·DDL·CTE DML·`WHERE` PII 사이드채널·`CROSS JOIN`·파일 I/O 차단 회귀 검증
 - `kordb secret <set|list|check|rm>` — 셸 히스토리에 평문을 남기지 않는 숨김 입력 기반 암호화 볼트 관리
 - `kordb setup [--project] [--dry-run] [--remove]` — AI 에이전트 MCP 설정 자동 등록(기존 서버 보존 + `.kordb.bak` 백업)
 - `kordb ui [--port 4310]` — `127.0.0.1` 전용 실시간 SQL 워크벤치 + MCP 승인함 서버 실행
-- `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status`)
+- `kordb mcp` — Claude Code / Cursor / Claude Desktop용 stdio MCP 서버 실행 (`kordb_list_catalog`, `kordb_describe_view`, `kordb_explain_cost`, `kordb_query`, `kordb_propose_write`, `kordb_ticket_status` + `kordb://catalog/<view>` MCP Resources)
 - `kordb ask "<질문>" [--execute] [--model qwen2.5-coder:7b]` — 오프라인 로컬 Ollama NL2SQL + AST/RBAC/비용 3중 검증
 - `kordb export "<SQL>" --format csv|json --out <파일>` — PII 마스킹 및 CSV 수식 인젝션 방어가 적용된 안전 데이터 내보내기
 - `kordb compliance [--out report.md]` — ISMS-P / 개인정보보호법 감사 제출용 Markdown 컴플라이언스 리포트 생성

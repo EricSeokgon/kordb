@@ -156,7 +156,7 @@ test("MCP JSON-RPC 2.0 서버 도구 목록 및 실행 검증", () => {
   });
 
   const listRes = handleMcpRequest(engine, { jsonrpc: "2.0", id: 1, method: "tools/list" });
-  assert.equal(listRes.result.tools.length, 5);
+  assert.equal(listRes.result.tools.length, 6);
 
   const callRes = handleMcpRequest(engine, {
     jsonrpc: "2.0",

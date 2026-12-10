@@ -140,7 +140,7 @@ test("kordb shell (REPL): .catalog · .describe · .role · .audit 및 SQL 실�
 test("kordb describe CLI: 금지 컬럼 제외된 스키마 JSON 출력 및 버전 1.4.0 확인", () => {
   const cliPath = path.resolve("packages/cli/bin/kordb.mjs");
   const ver = execFileSync(process.execPath, [cliPath, "--version"], { encoding: "utf8" }).trim();
-  assert.equal(ver, "1.4.0");
+  assert.equal(ver, JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8")).version);
 
   const raw = execFileSync(process.execPath, [cliPath, "describe", "sales.customer_orders_v", "--role", "ai_analyst"], {
     encoding: "utf8",

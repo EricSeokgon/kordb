@@ -16,8 +16,17 @@ const TOOLS = [
     },
   },
   {
+    name: "kordb_explain_cost",
+    description: "실제 데이터를 조회하지 않고 SQL의 AST 방화벽·RBAC·비용 가드레일 통과 여부를 사전 시뮬레이션(Dry-run)합니다.",
+    inputSchema: {
+      type: "object",
+      required: ["sql"],
+      properties: { sql: { type: "string" }, role: { type: "string" } },
+    },
+  },
+  {
     name: "kordb_query",
-    description: "DuckDB 가상화 엔진으로 통합 SELECT 쿼리를 실행합니다(AST 방화벽·PII 가명처리 자동 적용).",
+    description: "DuckDB 가상화 엔진으로 통합 SELECT 쿼리를 실행합니다(AST 방화벽·PII 가명처리·속도 제한 자동 적용).",
     inputSchema: {
       type: "object",
       required: ["sql"],
@@ -45,7 +54,7 @@ const TOOLS = [
 ];
 
 /**
- * 제로 의존성 JSON-RPC 2.0 MCP 요청 핸들러
+ * 제로 의존성 JSON-RPC 2.0 MCP 요청 핸들러 (Tools + Resources 지원)
  */
 export function handleMcpRequest(engine, message) {
   const { id, method, params } = message;
@@ -56,8 +65,8 @@ export function handleMcpRequest(engine, message) {
       id,
       result: {
         protocolVersion: "2024-11-05",
-        capabilities: { tools: {} },
-        serverInfo: { name: "kordb-mcp", version: "1.3.0" },
+        capabilities: { tools: {}, resources: {} },
+        serverInfo: { name: "kordb-mcp", version: "1.5.0" },
       },
     };
   }
@@ -66,12 +75,59 @@ export function handleMcpRequest(engine, message) {
     return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
   }
 
+  if (method === "resources/list") {
+    const views = engine.listCatalog(params?.role);
+    const resources = views.map((v) => ({
+      uri: `kordb://catalog/${v.view}`,
+      name: v.view,
+      description: v.description,
+      mimeType: "application/json",
+    }));
+    return { jsonrpc: "2.0", id, result: { resources } };
+  }
+
+  if (method === "resources/read") {
+    const uri = params?.uri || "";
+    const prefix = "kordb://catalog/";
+    if (!uri.startsWith(prefix)) {
+      return {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32602, message: `지원하지 않는 리소스 URI입니다: ${uri}` },
+      };
+    }
+    try {
+      const viewName = uri.slice(prefix.length);
+      const schema = engine.describeView(viewName, params?.role);
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          contents: [
+            {
+              uri,
+              mimeType: "application/json",
+              text: JSON.stringify(schema, null, 2),
+            },
+          ],
+        },
+      };
+    } catch (err) {
+      return {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32602, message: err.message },
+      };
+    }
+  }
+
   if (method === "tools/call") {
     const { name, arguments: args = {} } = params || {};
     try {
       let data;
       if (name === "kordb_list_catalog") data = engine.listCatalog(args.role);
       else if (name === "kordb_describe_view") data = engine.describeView(args.view, args.role);
+      else if (name === "kordb_explain_cost") data = engine.explainCost({ sql: args.sql, role: args.role });
       else if (name === "kordb_query") data = engine.query({ sql: args.sql, role: args.role });
       else if (name === "kordb_propose_write") data = engine.proposeWrite({ sql: args.sql, role: args.role });
       else if (name === "kordb_ticket_status") {

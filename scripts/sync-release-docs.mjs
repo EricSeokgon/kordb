@@ -54,7 +54,7 @@ function countTestCases(rootDir) {
 
 /**
  * package.json 버전과 CHANGELOG.md 최신 릴리스 노트를 기준으로
- * README.md, README-EN.md, server.json, 워크스페이스 패키지, Tauri 매니페스트, CLI 버전을 자동 동기화합니다.
+ * README.md, README-EN.md, server.json, 워크스페이스 패키지, Tauri 매니페스트, CLI·MCP 버전을 자동 동기화합니다.
  */
 export function syncReleaseDocs({ rootDir = DEFAULT_ROOT, checkOnly = false } = {}) {
   const pkgPath = path.join(rootDir, "package.json");
@@ -97,12 +97,15 @@ export function syncReleaseDocs({ rootDir = DEFAULT_ROOT, checkOnly = false } = 
     raw.replace(/^version\s*=\s*"[^"]+"/m, `version = "${version}"`)
   );
 
-  // 3. CLI --version 출력 동기화
+  // 3. CLI --version 및 MCP serverInfo.version 출력 동기화
   applyFile("packages/cli/bin/kordb.mjs", (raw) =>
     raw.replace(
       /(if\s*\(cmd === "--version" \|\| cmd === "-v"\)\s*\{\s*console\.log\(")[^"]+("\);)/,
       `$1${version}$2`
     )
+  );
+  applyFile("packages/mcp/src/server.mjs", (raw) =>
+    raw.replace(/(serverInfo:\s*\{\s*name:\s*"kordb-mcp",\s*version:\s*")[^"]+("\s*\})/, `$1${version}$2`)
   );
 
   // 4. README.md 상태 줄 및 최신 릴리스 노트 동기화

@@ -46,7 +46,7 @@ function getFlagValue(argv, flag, fallback = undefined) {
 
 try {
   if (cmd === "--version" || cmd === "-v") {
-    console.log("1.4.0");
+    console.log("1.5.0");
   } else if (cmd === "init") {
     console.log(JSON.stringify(runInitCommand(args), null, 2));
   } else {
@@ -79,6 +79,14 @@ try {
         catalog,
       });
       console.log(report.status === "WRITTEN" ? JSON.stringify(report, null, 2) : report.markdown);
+    } else if (cmd === "explain") {
+      const roleIdx = args.indexOf("--role");
+      const role = roleIdx !== -1 && args[roleIdx + 1] ? args[roleIdx + 1] : policy.default_role;
+      const sql = args.filter((a, idx) => a !== "--role" && !(roleIdx !== -1 && idx === roleIdx + 1)).join(" ").trim();
+      if (!sql) throw new Error('사용법: kordb explain "<SQL>" [--role <role>]');
+      const report = engine.explainCost({ sql, role });
+      console.log(JSON.stringify(report, null, 2));
+      if (!report.allowed) process.exitCode = 1;
     } else if (cmd === "describe") {
       const role = getFlagValue(args, "--role", policy.default_role);
       const viewName = args.find((a, idx) => !a.startsWith("--") && args[idx - 1] !== "--role");
@@ -142,7 +150,7 @@ try {
       console.log("\n=== [3] 감사 로그 해시 체인 무결성 검증 ===");
       console.log(auditLogger.verify());
     } else {
-      console.log("Usage: kordb <shell|describe <view>|doctor|policy-check|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
+      console.log("Usage: kordb <shell|describe <view>|explain <SQL>|doctor|policy-check|compliance [--out report.md]|export <SQL> --format csv|json --out <file>|ui|ask \"<질문>\"|init|secret|setup|demo|catalog|query <SQL>|audit verify|mcp|--version>");
     }
   }
 } catch (err) {

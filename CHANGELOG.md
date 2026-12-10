@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.0 (2026-12-10)
+- **AI 폭주 방지 속도 제한 & 서킷 브레이커 (`QueryRateLimiter`)**: 액터별 분당 쿼리 수 제한(`RATE_LIMIT_EXCEEDED`)과 연속 보안 정책 위반 시 임시 차단 서킷 브레이커(`CIRCUIT_BREAKER_OPEN`)를 `KorDbEngine`·`SecurityAlerter`에 통합
+- **MCP `resources` 프로토콜 & `kordb_explain_cost` 도구 추가**: `resources/list`·`resources/read`(`kordb://catalog/<view>`)로 금지 컬럼이 제외된 스키마 컨텍스트를 직접 제공하고, 데이터 조회 없이 AST·RBAC·비용 가드레일을 사전 검증하는 `kordb_explain_cost` MCP 도구 및 `kordb explain "<SQL>"` CLI 추가
+- **릴리스 자동 동기화 확장**: `npm run release:sync`가 MCP `serverInfo.version`까지 포함해 모든 매니페스트와 `README.md` 최신 릴리스 노트를 일괄 갱신 (46개 자동화 테스트 통과)
+
 ## v1.4.0 (2026-12-10)
 - **런타임 YAML 자동 로더 (`resolveRuntimeConfigs`)**: CLI 시작 시 작업 디렉토리(`kordb.catalog.yaml`·`kordb.policy.yaml` 또는 `KORDB_CATALOG`·`KORDB_POLICY`)를 자동 로드하고 평문 자격증명·SSH 비밀키를 원천 차단
 - **대화형 제로트러스트 SQL 셸 (`kordb shell`) & 스키마 조회 (`kordb describe`)**: `.catalog`, `.describe`, `.role`, `.tickets`, `.audit` 및 PII 마스킹·AST 방화벽이 적용된 로컬 SQL REPL 추가
