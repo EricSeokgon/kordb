@@ -1,6 +1,6 @@
 {
   "name": "@ericseokgon/kordb",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "제로트러스트 보안과 멀티 DB 가상화를 기본 탑재한 AI-Native 오픈소스 DB 워크벤치 & MCP 엔진",
   "type": "module",
   "license": "MIT",
@@ -14,7 +14,9 @@
     "ui": "node packages/cli/bin/kordb.mjs ui",
     "release:sync": "node scripts/sync-release-docs.mjs",
     "release:check": "node scripts/sync-release-docs.mjs --check",
-    "version": "node scripts/sync-release-docs.mjs && git add README.md README-EN.md server.json packages apps"
+    "version": "node scripts/sync-release-docs.mjs && git add README.md README-EN.md server.json packages apps",
+    "test:docker-dry": "node examples/federated-docker/verify-live.mjs",
+    "test:docker-live": "node examples/federated-docker/verify-live.mjs --live"
   },
   "engines": {
     "node": ">=18.0.0"

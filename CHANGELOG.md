@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.0 (2026-12-10)
+- **Docker 크로스 DB 실전 검증기 (`examples/federated-docker/verify-live.mjs`)**: PostgreSQL(5433) + MySQL(3307) + CSV 3중 연합 쿼리, `SecretVault` 연동, 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지를 원클릭 검증하는 `npm run test:docker-dry` · `npm run test:docker-live` 추가
+- **GitHub Actions Docker 실전 E2E 워크플로우 (`.github/workflows/docker-e2e.yml`)**: Ubuntu CI에서 실제 PostgreSQL 16 + MySQL 8.4 컨테이너를 기동해 DuckDB 크로스 DB 연합 쿼리와 PII 보호를 자동 검증 (53개 자동화 테스트 통과)
+
 ## v1.7.0 (2026-12-10)
 - **`kordb ui` 감사 로그 통계 대시보드 & 실시간 필터**: `GET /api/audit/stats`·`GET /api/audit/search` API와 워크벤치 우측 허용/차단/PII 마스킹 KPI 카드 및 상태 필터 드롭다운 추가
 - **`kordb ui` 한국형 PII 마스킹 시뮬레이터**: `POST /api/pii-test` API 및 브라우저 내 실시간 PII 마스킹·간접 프롬프트 인젝션 테스트 패널 추가

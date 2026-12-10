@@ -134,7 +134,7 @@ export function handleMcpRequest(engine, message) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {}, resources: {}, prompts: {} },
-        serverInfo: { name: "kordb-mcp", version: "1.7.0" },
+        serverInfo: { name: "kordb-mcp", version: "1.8.0" },
       },
     };
   }

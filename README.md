@@ -16,16 +16,15 @@
 AI 에이전트(Claude Code, Cursor, Claude Desktop, 로컬 Ollama 등)가 사내 데이터베이스를 **안전하게 읽고, 사람의 실시간 승인을 거쳐 쓸 수 있게** 합니다. PostgreSQL, MySQL, SQLite, Oracle, MSSQL, Tibero 및 로컬 Parquet·CSV 파일을 **DuckDB 기반 단일 가상 카탈로그**로 묶어 한 번의 SQL로 통합 조회하며, 외부로 나가는 모든 데이터는 로컬에서 **한국형 PII 마스킹·HMAC 가명처리**를 거칩니다.
 
 <!-- VERSION_STATUS_START -->
-> **상태:** v1.7.0 정식 릴리스 (MIT License · Zero-Dependency Core · 51개 자동화 보안/통합 테스트 통과)
+> **상태:** v1.8.0 정식 릴리스 (MIT License · Zero-Dependency Core · 53개 자동화 보안/통합 테스트 통과)
 <!-- VERSION_STATUS_END -->
 
 ## 최신 릴리스
 
 <!-- LATEST_RELEASE_START -->
-### v1.7.0 (2026-12-10)
-- **`kordb ui` 감사 로그 통계 대시보드 & 실시간 필터**: `GET /api/audit/stats`·`GET /api/audit/search` API와 워크벤치 우측 허용/차단/PII 마스킹 KPI 카드 및 상태 필터 드롭다운 추가
-- **`kordb ui` 한국형 PII 마스킹 시뮬레이터**: `POST /api/pii-test` API 및 브라우저 내 실시간 PII 마스킹·간접 프롬프트 인젝션 테스트 패널 추가
-- **`kordb ui` SQL 사전 검증 버튼 (`POST /api/explain`)**: 실제 쿼리 실행 전 AST 방화벽·RBAC·비용 가드레일 통과 여부와 위험도를 원클릭 시뮬레이션 (51개 자동화 테스트 통과)
+### v1.8.0 (2026-12-10)
+- **Docker 크로스 DB 실전 검증기 (`examples/federated-docker/verify-live.mjs`)**: PostgreSQL(5433) + MySQL(3307) + CSV 3중 연합 쿼리, `SecretVault` 연동, 한국형 PII 마스킹 및 간접 프롬프트 인젝션 탐지를 원클릭 검증하는 `npm run test:docker-dry` · `npm run test:docker-live` 추가
+- **GitHub Actions Docker 실전 E2E 워크플로우 (`.github/workflows/docker-e2e.yml`)**: Ubuntu CI에서 실제 PostgreSQL 16 + MySQL 8.4 컨테이너를 기동해 DuckDB 크로스 DB 연합 쿼리와 PII 보호를 자동 검증 (53개 자동화 테스트 통과)
 <!-- LATEST_RELEASE_END -->
 
 전체 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
